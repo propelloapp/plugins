@@ -3,7 +3,7 @@ name: propello
 description: "How to work on a Propello site or web app through the Propello MCP server. Use whenever the user mentions Propello, a propello.space app, or an app id like app_…, and before any other propello-* skill."
 metadata:
   author: Propello
-  skills-version: 0.1.0
+  skills-version: 0.2.0
 ---
 
 # Working on Propello

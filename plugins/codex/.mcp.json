@@ -3,7 +3,7 @@
     "propello": {
       "url": "https://app.propello.app/mcp",
       "http_headers": {
-        "X-Propello-Plugin": "0.1.0"
+        "X-Propello-Plugin": "0.2.0"
       }
     }
   }
