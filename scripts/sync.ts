@@ -9,7 +9,7 @@
  *   dist/skills.json                   the machine-readable skill bundle
  *   plugins/claude-code/               .claude-plugin/plugin.json, .mcp.json, skills/
  *   plugins/codex/                     .codex-plugin/plugin.json, .mcp.json, skills/
- *   plugins/antigravity/               plugin.json, mcp_config.json, skills/, rules/propello.md
+ *   plugins/antigravity/               plugin.json, README.md, assets/, mcp_config.json, skills/, rules/propello.md
  *   .claude-plugin/marketplace.json    the Claude Code marketplace (this repo)
  *   .agents/plugins/marketplace.json   the Codex marketplace (this repo)
  */
@@ -510,7 +510,41 @@ put(".agents/plugins/marketplace.json", json({
 }));
 
 // Antigravity
-put("plugins/antigravity/plugin.json", json({ ...meta, displayName: "Propello" }));
+const antigravityDescription =
+  "Build Astro sites and TanStack Start web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.";
+put("plugins/antigravity/plugin.json", json({
+  $schema: "https://antigravity.google/schemas/v1/plugin.json",
+  ...meta,
+  displayName: "Propello",
+  description: antigravityDescription,
+  logo: "assets/logo.png",
+  suggestedPrompts: [
+    "Check which Propello account I'm connected to and list my projects.",
+    "Create an Astro site on Propello and open a preview so I can review it.",
+    "Show me the latest release status for a Propello project.",
+  ],
+  keywords: KEYWORDS,
+}));
+put("plugins/antigravity/assets/logo.png", readFileSync(join(root, "assets/antigravity-logo.png")));
+put("plugins/antigravity/LICENSE", readFileSync(join(root, "LICENSE")));
+put("plugins/antigravity/README.md", `# Propello
+
+${antigravityDescription}
+
+## Connect your account
+
+Install Propello from the Antigravity Marketplace or run \`agy plugin install ./plugins/antigravity\` from a checkout of the Propello plugins repository. In the Antigravity app, open **Customizations → Installed** and select Propello. In the CLI, open \`/plugin\`. Follow the sign-in prompt to authorize access to your Propello account, then ask Antigravity which account is connected.
+
+## What you can do
+
+- List your projects or create an Astro site or a TanStack Start web app.
+- Read and edit project files, run commands in the Propello sandbox, and review changes through a private preview link.
+- Run release checks, publish a deployment, or roll back to an earlier release. When a release requires owner approval, Propello provides a browser confirmation link.
+
+The plugin bundles Propello workflows and skills for accessibility, performance, and SEO. Tool requests and project data are sent to the hosted Propello MCP server at \`${MCP_URL}\` under your authenticated account.
+
+[Documentation](${meta.homepage}) · [Support](${SUPPORT_URL}) · [Privacy policy](${PRIVACY_POLICY_URL}) · [Terms of service](${TERMS_OF_SERVICE_URL})
+`);
 put("plugins/antigravity/mcp_config.json", json({ mcpServers: { propello: { url: MCP_URL, headers: PLUGIN_HEADER } } }));
 put("plugins/antigravity/rules/propello.md", `---\ntrigger: model_decision\ndescription: Work on a Propello site or web app through the Propello MCP server.\n---\n\n# Propello\n\n${readFileSync(join(root, "instructions.md"), "utf8").trim()}\n`);
 withSkills("plugins/antigravity", { maxBodyBytes: ANTIGRAVITY_SKILL_BODY_LIMIT });

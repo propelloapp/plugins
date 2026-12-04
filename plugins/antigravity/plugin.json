@@ -1,7 +1,8 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "propello",
   "version": "0.1.0",
-  "description": "Build, preview, publish, and roll back Propello sites and web apps via the Propello MCP server: edit files, run sandbox commands, set or delete env vars and secrets, rotate preview access links, and send problem reports.",
+  "description": "Build Astro sites and TanStack Start web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.",
   "license": "MIT",
   "author": {
     "name": "Propello",
@@ -9,5 +10,19 @@
   },
   "homepage": "https://propello.app/docs",
   "repository": "https://github.com/propelloapp/plugins",
-  "displayName": "Propello"
+  "displayName": "Propello",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Check which Propello account I'm connected to and list my projects.",
+    "Create an Astro site on Propello and open a preview so I can review it.",
+    "Show me the latest release status for a Propello project."
+  ],
+  "keywords": [
+    "websites",
+    "web-apps",
+    "astro",
+    "tanstack",
+    "hosting",
+    "deployment"
+  ]
 }
