@@ -1940,11 +1940,11 @@
     "scope": "apps:write",
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": true,
+      "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Edit a file in the app's sandbox working copy by exact string replacement, returning a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. Prefer this over `exec` for code edits.",
+    "description": "Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1997,6 +1997,11 @@
         },
         "diff": {
           "type": "string"
+        },
+        "checkpointId": {
+          "description": "Recovery checkpoint for a replacement. The sandbox keeps the latest 20 per app.",
+          "type": "string",
+          "pattern": "^\\d{13}-[a-f0-9-]{36}$"
         }
       },
       "required": [
@@ -2004,6 +2009,51 @@
         "created",
         "replacements",
         "diff"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "undo_file_edit",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "checkpointId": {
+          "type": "string",
+          "pattern": "^\\d{13}-[a-f0-9-]{36}$",
+          "description": "Checkpoint ID returned by edit_file for the same app."
+        }
+      },
+      "required": [
+        "appId",
+        "checkpointId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
       ],
       "additionalProperties": false
     }
@@ -3226,11 +3276,11 @@
     "scope": "apps:write",
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": true,
-      "idempotentHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Start the app's preview dev server if needed and return its private preview URL with access token. Poll until status is \"ready\"; if \"crashed\", fix the error and retry with `restart: true`.",
+    "description": "Get the app's private preview URL and status. Starts a stopped development server. Poll while starting if you need the preview. If it crashes, fix the cause and use `restart_preview`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3240,24 +3290,12 @@
           "minLength": 1,
           "maxLength": 64,
           "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        },
-        "command": {
-          "description": "Optional dev command override (must listen on $PORT).",
-          "type": "string",
-          "minLength": 1
-        },
-        "restart": {
-          "description": "Restart a running or crashed dev server.",
-          "type": "boolean"
-        },
-        "rotateToken": {
-          "description": "Generate a new preview access token, invalidating older links.",
-          "type": "boolean"
         }
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3292,6 +3330,115 @@
         "status",
         "port",
         "error"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "restart_preview",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "command": {
+          "description": "Optional dev command override (must listen on $PORT).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "starting",
+            "ready",
+            "crashed"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "status",
+        "port",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "rotate_preview_token",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Issue a new private preview URL and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "url"
       ],
       "additionalProperties": false
     }

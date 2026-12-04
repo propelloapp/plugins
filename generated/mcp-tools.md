@@ -11,13 +11,16 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `create_app` | `apps:write` | writes | Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `get_app` until status is "running", then call `get_context`. |
 | `get_app` | `apps:read` | read-only, idempotent | Get one app by id, including its status, preview URL, public address, custom domain, and plan. |
 | `read_file` | `apps:write` | read-only, idempotent | Read numbered lines from a UTF-8 text file inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEndings` to recover each line's original ending. Use `offset` and `limit` for large files. |
-| `edit_file` | `apps:write` | writes, destructive | Edit a file in the app's sandbox working copy by exact string replacement, returning a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. Prefer this over `exec` for code edits. |
+| `edit_file` | `apps:write` | writes | Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. |
+| `undo_file_edit` | `apps:write` | writes, destructive, idempotent | Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases. |
 | `exec` | `apps:write` | writes, destructive, open-world | Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work. |
 | `repl_eval` | `apps:write` | writes, destructive, open-world | Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: state stays between calls. Returns stdout, stderr, last expression value, and errors. Pass `stop: true` to end the session. Use `exec` for shell, git, and pnpm commands. |
 | `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. |
 | `git_push` | `apps:write` | writes, idempotent | Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed. |
 | `configure_app` | `apps:write` | writes, idempotent | Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures. |
-| `get_preview_url` | `apps:write` | writes, destructive | Start the app's preview dev server if needed and return its private preview URL with access token. Poll until status is "ready"; if "crashed", fix the error and retry with `restart: true`. |
+| `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL and status. Starts a stopped development server. Poll while starting if you need the preview. If it crashes, fix the cause and use `restart_preview`. |
+| `restart_preview` | `apps:write` | writes, destructive, open-world | Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`. |
+| `rotate_preview_token` | `apps:write` | writes, destructive | Issue a new private preview URL and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link. |
 | `screenshot` | `apps:write` | read-only, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
 | `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
 | `set_env_var` | `apps:write` | writes, idempotent | Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
@@ -105,9 +108,9 @@ Read numbered lines from a UTF-8 text file inside the app's sandbox working copy
 ## `edit_file`
 
 - **Scope:** `apps:write`
-- **Annotations:** writes, destructive
+- **Annotations:** writes
 
-Edit a file in the app's sandbox working copy by exact string replacement, returning a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. Prefer this over `exec` for code edits.
+Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -115,6 +118,17 @@ Edit a file in the app's sandbox working copy by exact string replacement, retur
 - `oldString` (`string`, required) — Exact text to replace. Pass "" only to create a new file (refused if a non-empty file already exists).
 - `newString` (`string`, required) — Replacement text, or full file content when creating a new file.
 - `replaceAll` (`boolean`, optional) — Replace every occurrence of `oldString` instead of requiring a single unique match.
+
+## `undo_file_edit`
+
+- **Scope:** `apps:write`
+- **Annotations:** writes, destructive, idempotent
+
+Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases.
+
+**Arguments:**
+- `appId` (`string`, required)
+- `checkpointId` (`string`, required) — Checkpoint ID returned by edit_file for the same app.
 
 ## `exec`
 
@@ -180,15 +194,33 @@ Validate and update sections of the working copy's propello.json (`env`, `integr
 ## `get_preview_url`
 
 - **Scope:** `apps:write`
-- **Annotations:** writes, destructive
+- **Annotations:** writes, idempotent
 
-Start the app's preview dev server if needed and return its private preview URL with access token. Poll until status is "ready"; if "crashed", fix the error and retry with `restart: true`.
+Get the app's private preview URL and status. Starts a stopped development server. Poll while starting if you need the preview. If it crashes, fix the cause and use `restart_preview`.
+
+**Arguments:**
+- `appId` (`string`, required)
+
+## `restart_preview`
+
+- **Scope:** `apps:write`
+- **Annotations:** writes, destructive, open-world
+
+Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `command` (`string`, optional) — Optional dev command override (must listen on $PORT).
-- `restart` (`boolean`, optional) — Restart a running or crashed dev server.
-- `rotateToken` (`boolean`, optional) — Generate a new preview access token, invalidating older links.
+
+## `rotate_preview_token`
+
+- **Scope:** `apps:write`
+- **Annotations:** writes, destructive
+
+Issue a new private preview URL and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link.
+
+**Arguments:**
+- `appId` (`string`, required)
 
 ## `screenshot`
 

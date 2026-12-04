@@ -33,5 +33,6 @@ database through Drizzle, and a notes example to replace. It's a standard Cloudf
 
 ## Checking
 
-`exec "pnpm typecheck"`, `exec "pnpm test"`, then `exec "propello check"` (security and data experts). Look at
-changed pages with `screenshot`. Commit, then release (`propello-release`).
+Use the verification pass in `propello`. Typecheck or test the affected code and exercise the changed flow
+when it needs browser verification. Use the relevant security or data expert for changes that affect those areas
+and the release checks when shipping. For a fix, repeat the checks that cover the changed behavior.

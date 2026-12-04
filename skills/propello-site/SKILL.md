@@ -20,14 +20,15 @@ describes its files. Read `propello` first.
    invent testimonials, prices, awards or numbers. Load `copywriting`.
 3. **The look.** The tokens in `src/styles/global.css` (colors, type, radius) drive every page through Tailwind;
    change them before touching pages. Shared pieces are in `src/layouts/` and `src/components/`. Load
-   `frontend-design`. Screenshot at 390 and 1440 wide after each change.
+   `frontend-design`. Review visible changes in the final verification pass from `propello`.
 4. **Pages and content.** New pages in `src/pages/`. A blog or portfolio is an Astro content collection
    (`src/content/<name>/`, schema in `src/content.config.ts`); `@astrojs/mdx` and `@astrojs/rss` are installed.
 5. **Findable.** Each page passes `title` and `description` to the layout. Sitemap, `robots.txt`, and home-page
    Organization JSON-LD are built in; add page-specific JSON-LD, `llms.txt`, and Markdown copies when the checks ask.
    Load `seo-audit`, `ai-seo` and `schema`.
-6. **Check.** `exec "propello check"` builds the site and runs every site expert (copywriter, designer, marketer,
-   seo, geo, accessibility, performance, astro). Fix errors first. `--experts seo,geo` runs a subset.
+6. **Check.** For a new site or full audit, `exec "propello check"` builds the site and runs every site expert.
+   For a targeted change, select the experts that cover it, for example `--experts seo,geo`. Reuse designer
+   screenshots when they cover the affected pages and viewport sizes.
 
 ## Forms and data
 

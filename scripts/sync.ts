@@ -7,7 +7,7 @@
  * Outputs (all committed: Claude Code, Codex and Antigravity install straight from git, with no build step):
  *   dist/skills/<name>/…               the built skills, one copy
  *   dist/skills.json                   the machine-readable skill bundle
- *   plugins/claude-code/               .claude-plugin/plugin.json, .mcp.json, skills/
+ *   plugins/claude-directory/          .claude-plugin/plugin.json, .mcp.json, skills/
  *   plugins/codex/                     .codex-plugin/plugin.json, .mcp.json, skills/
  *   plugins/antigravity/               plugin.json, README.md, assets/, mcp_config.json, skills/, rules/propello.md
  *   .claude-plugin/marketplace.json    the Claude Code marketplace (this repo)
@@ -28,7 +28,6 @@ const PLUGIN_HEADER = { "X-Propello-Plugin": VERSION };
 const DESCRIPTION =
   "Build, preview, publish, and roll back Propello sites and web apps via the Propello MCP server: edit files, run sandbox commands, set or delete env vars and secrets, rotate preview access links, and send problem reports.";
 const ANTIGRAVITY_SKILL_BODY_LIMIT = 24_000;
-const CLAUDE_CODE_MAX_TEXT_BYTES = 500 * 1024;
 const PRIVACY_POLICY_URL = "https://propello.app/privacy";
 const TERMS_OF_SERVICE_URL = "https://propello.app/terms";
 const SUPPORT_URL = "https://propello.app/about#contact";
@@ -241,6 +240,7 @@ for (const f of walk(join(root, "prefaces"))) {
 const ownText: [string, string][] = [
   ["scripts/sync.ts (PREFACE_HEADER)", PREFACE_HEADER],
   ["instructions.md", readFileSync(join(root, "instructions.md"), "utf8")],
+  ["scripts/claude-directory-skill.md", readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8")],
   ...Object.entries(SOURCES)
     .filter(([, s]) => s.kind === "own")
     .flatMap(([n]) => {
@@ -256,7 +256,7 @@ for (const [path, text] of ownText) {
   for (const span of text.matchAll(/`([^`\n]+)`/g)) {
     for (const word of span[1]!.matchAll(/(?<![\w./-])([a-z]+(?:_[a-z]+)+)(?![\w./-])/g)) {
       const w = word[1]!;
-      if (/^(get|list|set|create|delete|read|edit|git|repl|generate|report|release|configure)_/.test(w) && !TOOLS.has(w)) errors.push(`${path}: names \`${w}\`, which isn't a Propello tool`);
+      if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate)_/.test(w) && !TOOLS.has(w)) errors.push(`${path}: names \`${w}\`, which isn't a Propello tool`);
     }
     for (const prim of span[1]!.matchAll(/(?<![\w./-])((?:d1|r2|kv|deploy)\.[a-z][a-z0-9._-]*)(?![\w./-])/g)) {
       const p = prim[1]!;
@@ -312,94 +312,10 @@ for (const [name, s] of Object.entries(skills)) for (const [p, t] of Object.entr
 const bundle = { version: VERSION, skills };
 put("dist/skills.json", json({ ...bundle, sha256: createHash("sha256").update(JSON.stringify(bundle)).digest("hex") }));
 
-function buildThirdPartyLicenses(): string {
-  const vendored = Object.entries(SOURCES).filter((e): e is [string, Extract<(typeof SOURCES)[string], { kind: "vendored" }>] => e[1].kind === "vendored");
-  const lines: string[] = [
-    "Third-party skills bundled in this plugin remain under their respective open-source licenses:",
-    "",
-  ];
-  for (const [name, src] of vendored) {
-    lines.push(`- skills/${name}: ${src.repo}@${src.commit} (${src.license})`);
-  }
-
-  const seenMit = new Set<string>();
-  const mitNotices: string[] = [];
-  let mitTerms = "";
-  const apacheRepos: string[] = [];
-  let apacheText = "";
-  for (const [, src] of vendored) {
-    const raw = readFileSync(join(root, "licenses", src.licenseFile), "utf8").trim();
-    if (src.license === "MIT") {
-      if (seenMit.has(src.licenseFile)) continue;
-      seenMit.add(src.licenseFile);
-      const copyright = raw.match(/^Copyright\s+.+$/m)?.[0];
-      mitNotices.push(copyright ? `  - ${src.repo}: ${copyright}` : `  - ${src.repo}`);
-      if (!mitTerms) {
-        const permStart = raw.indexOf("Permission is hereby granted");
-        if (permStart !== -1) mitTerms = raw.slice(permStart).trim();
-      }
-    } else {
-      const copyright = raw.match(/^Copyright\s+.+$/m)?.[0];
-      apacheRepos.push(copyright && !copyright.includes("[yyyy]") ? `  - ${src.repo}: ${copyright}` : `  - ${src.repo}`);
-      if (!apacheText) {
-        const end = raw.indexOf("END OF TERMS AND CONDITIONS");
-        apacheText = end === -1 ? raw : raw.slice(0, end + "END OF TERMS AND CONDITIONS".length).trim();
-      }
-    }
-  }
-  if (mitTerms) {
-    lines.push("", "=".repeat(72), "MIT License", ...mitNotices, "=".repeat(72), "", mitTerms);
-  }
-  if (apacheText) {
-    lines.push("", "=".repeat(72), "Apache License, Version 2.0", ...apacheRepos, "=".repeat(72), "", apacheText);
-  }
-  return `${lines.join("\n")}\n`;
-}
-
-const CLAUDE_CODE_README = `# Propello for Claude Code
-
-Connect Claude Code to [Propello](https://propello.app) to build, preview, check, publish, and roll back Astro sites and TanStack Start web apps through the hosted MCP server at \`${MCP_URL}\`.
-
-## Install
-
-\`\`\`
-/plugin install propello --marketplace propelloapp/plugins
-\`\`\`
-
-Open \`/mcp\` and sign in to the Propello server when prompted.
-
-## What the Propello MCP server can do
-
-After you sign in with OAuth, Claude can call the following tools on \`${MCP_URL}\` on your behalf:
-
-- **Inspect your account and projects (read-only):** View your account, plan usage, apps, project context, bundled skills, workspace files, screenshots, integrations, release history, and environment variable names (\`whoami\`, \`list_apps\`, \`get_app\`, \`get_context\`, \`get_skill\`, \`read_file\`, \`screenshot\`, \`list_integrations\`, \`release_status\`, \`list_env_vars\`). Environment variable values are never returned to Claude.
-- **Create, edit, and delete files in a cloud sandbox:** Create new Astro sites or TanStack Start web apps (\`create_app\`), edit or overwrite workspace files (\`edit_file\`), update \`propello.json\` configuration (\`configure_app\`), and run shell commands or Node.js scripts inside the app's remote sandbox (\`exec\`, \`repl_eval\`), which can modify or delete workspace files or make outbound network requests from the sandbox (without production credentials).
-- **Commit and push code:** Stage, commit, and push workspace changes to \`main\` in the app's remote Git repository (\`git_commit\`, \`git_push\`).
-- **Publish and roll back live deployments:** Build, run configured checks and migrations, and **publish** your site or web app live to the public web (\`release\`), or **roll back and redeploy** a previous release live (\`rollback\`). Releases requiring owner approval pause and return a confirmation link for you to approve in the browser.
-- **Set, replace, and delete environment variables and secrets:** Set preview environment variables (\`set_env_var\`), generate and **overwrite** random secrets for preview and/or production (\`generate_secret\`), and **delete** environment variables or secrets for preview, production, or both (\`delete_env_var\`). Entering custom production values is owner-only in the Propello dashboard.
-- **Start previews and change preview access:** Start or restart the preview dev server, create private preview URLs with an access token, and **rotate or invalidate** preview access tokens (\`get_preview_url\`), revoking access for older preview links.
-- **Send problem reports:** **Send** bug, abuse, or security reports (including description, optional URL, and optional app ID) to Propello (\`report_problem\`).
-
-## Data & safety
-
-Tool arguments, file edits, and commands are sent to \`${MCP_URL}\` under your authenticated Propello account. The MCP server does not initiate payments, delete apps, or remove live integrations—those actions are owner-only in the Propello web dashboard.
-
-## Documentation & Privacy
-
-- Docs: [propello.app/docs](https://propello.app/docs)
-- Privacy policy: [propello.app/privacy](${PRIVACY_POLICY_URL})
-- Source: [github.com/propelloapp/plugins](https://github.com/propelloapp/plugins)
-`;
-
-function withSkills(
-  base: string,
-  opts: { maxBodyBytes?: number; omitSkillLicenses?: boolean } = {},
-) {
-  const { maxBodyBytes = Infinity, omitSkillLicenses = false } = opts;
+function withSkills(base: string, maxBodyBytes = Infinity) {
   for (const [name, skill] of Object.entries(skills)) {
     const dir = `${base}/skills/${name}`;
     for (const [path, contents] of Object.entries(skill.files)) {
-      if (omitSkillLicenses && path === "LICENSE.txt") continue;
       put(`${dir}/${path}`, contents);
     }
 
@@ -423,56 +339,56 @@ function withSkills(
 }
 const meta = { name: "propello", version: VERSION, description: DESCRIPTION, license: "MIT", author: { name: "Propello", url: "https://propello.app" }, homepage: "https://propello.app/docs", repository: "https://github.com/propelloapp/plugins" };
 
-// Claude Code
-const iconPath = join(root, "assets/claude-icon.png");
-if (!existsSync(iconPath)) {
-  console.error("missing assets/claude-icon.png");
-  process.exit(1);
-}
-const claudeIcon = readFileSync(iconPath);
+// Claude Code and the public Claude directory install the same scoped plugin.
+const claude = "plugins/claude-directory";
+const claudeDescription =
+  "Create and edit Propello sites and web apps, manage and rotate preview access links, push Git commits, and publish releases live through the Propello MCP server.";
 const claudeMeta = {
   ...meta,
+  displayName: "Propello",
+  description: claudeDescription,
+  icon: "./icon.png",
+  documentationUrl: meta.homepage,
   privacyPolicyUrl: PRIVACY_POLICY_URL,
   termsOfServiceUrl: TERMS_OF_SERVICE_URL,
   supportUrl: SUPPORT_URL,
   keywords: KEYWORDS,
 };
-put("plugins/claude-code/.claude-plugin/plugin.json", json(claudeMeta));
-put("plugins/claude-code/.claude-plugin/icon.png", claudeIcon);
-put("plugins/claude-code/.mcp.json", json({ mcpServers: { propello: { type: "http", url: MCP_URL, headers: PLUGIN_HEADER } } }));
-put("plugins/claude-code/README.md", CLAUDE_CODE_README);
-put("plugins/claude-code/THIRD-PARTY-LICENSES.txt", buildThirdPartyLicenses());
-withSkills("plugins/claude-code", { omitSkillLicenses: true });
+put(".claude-plugin/marketplace.json", json({
+  name: claudeMeta.name,
+  description: claudeMeta.description,
+  owner: claudeMeta.author,
+  plugins: [{ name: claudeMeta.name, source: `./${claude}`, description: claudeMeta.description, version: VERSION }],
+}));
+put(`${claude}/.claude-plugin/plugin.json`, json(claudeMeta));
+put(`${claude}/icon.png`, readFileSync(join(root, "assets/claude-icon.png")));
+put(`${claude}/LICENSE`, readFileSync(join(root, "LICENSE")));
+put(`${claude}/.mcp.json`, json({ mcpServers: { propello: { type: "http", url: CLAUDE_DIRECTORY_MCP_URL } } }));
+put(`${claude}/skills/propello/SKILL.md`, readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8"));
+put(`${claude}/README.md`, `# Propello for Claude
 
-// The public directory uses an endpoint with a restricted tool set and a matching skill.
-// Point the repo's root marketplace manifest here so repo-URL directory submissions pick up the scoped plugin.
-const directory = "plugins/claude-directory";
-const directoryDescription =
-  "Create and edit Propello sites and web apps, manage and rotate preview access links, push Git commits, and publish releases live through the Propello MCP server.";
-put(".claude-plugin/marketplace.json", json({ name: "propello", description: directoryDescription, owner: { name: "Propello", url: "https://propello.app" }, plugins: [{ name: "propello", source: `./${directory}`, description: directoryDescription, version: VERSION }] }));
-put(`${directory}/.claude-plugin/plugin.json`, json({ ...claudeMeta, description: directoryDescription }));
-put(`${directory}/.claude-plugin/icon.png`, claudeIcon);
-put(`${directory}/.mcp.json`, json({ mcpServers: { propello: { type: "http", url: CLAUDE_DIRECTORY_MCP_URL } } }));
-put(`${directory}/skills/propello/SKILL.md`, readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8"));
-put(`${directory}/README.md`, `# Propello for the Claude directory
-
-${directoryDescription}
+${claudeDescription}
 
 ## Install
 
+In a Claude Code session, run:
+
 \`\`\`
-/plugin install propello --marketplace propelloapp/plugins
+/plugin marketplace add propelloapp/plugins
+/plugin install propello@propello
 \`\`\`
 
-After installing the plugin, sign in to your Propello account with OAuth when Claude prompts you. Ask Claude to list your projects, create an Astro site or TanStack Start web app, edit project files, open a preview, or publish a release.
+Open \`/mcp\` in Claude Code to sign in to Propello.
+
+In Claude chat or Cowork, open **Customize → Plugins → Add → Add marketplace** and add \`propelloapp/plugins\` from a repository. Install Propello from that marketplace, then connect Propello under **Connectors** on the plugin's page. After signing in, ask Claude to check which Propello account is connected.
 
 ## What the Propello MCP server can do
 
 This plugin connects to the scoped MCP server at \`${CLAUDE_DIRECTORY_MCP_URL}\`. After you sign in, Claude can use its tools to:
 
 - **Inspect your account and projects (read-only):** View your signed-in account, list projects, inspect project context, read workspace files, view configured integrations, and check release status (\`whoami\`, \`list_apps\`, \`get_app\`, \`get_context\`, \`read_file\`, \`list_integrations\`, \`release_status\`).
-- **Create and edit projects:** Create new Astro sites or TanStack Start web apps (\`create_app\`) and create, edit, or overwrite text files in your project's remote Propello workspace (\`edit_file\`).
-- **Manage and change preview access:** Start or restart the preview dev server, return a private preview URL with an access token, and **rotate or invalidate** preview access tokens (\`get_preview_url\`), revoking access for older preview links.
+- **Create and edit projects:** Create new Astro sites or TanStack Start web apps (\`create_app\`) and create or edit text files in your project's remote Propello workspace (\`edit_file\`). Restore a recent replacement with \`undo_file_edit\`.
+- **Manage and change preview access:** Open private preview URLs (\`get_preview_url\`), restart the dev server (\`restart_preview\`), and invalidate older preview links (\`rotate_preview_token\`).
 - **Commit and push code:** Stage, commit, and push workspace changes to \`main\` in your project's remote Git repository (\`git_commit\`, \`git_push\`).
 - **Publish live releases:** Start a release that builds and **publishes** your site or web app live to the public web (\`release\`). When a release requires owner approval, Propello pauses and returns a confirmation link for you to review and approve in the browser.
 
@@ -482,17 +398,6 @@ Tool inputs and file edits are sent to \`${CLAUDE_DIRECTORY_MCP_URL}\` under you
 
 [Documentation](${meta.homepage}) · [Support](${SUPPORT_URL}) · [Privacy policy](${PRIVACY_POLICY_URL}) · [Terms of service](${TERMS_OF_SERVICE_URL})
 `);
-
-let claudeTextBytes = existsSync(join(root, "LICENSE")) ? readFileSync(join(root, "LICENSE")).byteLength : 0;
-for (const [path, content] of out) {
-  if (!path.startsWith("plugins/claude-code/")) continue;
-  if (/\.(png|jpe?g|gif|webp|ico)$/i.test(path)) continue;
-  claudeTextBytes += Buffer.isBuffer(content) ? content.byteLength : Buffer.byteLength(content, "utf8");
-}
-if (claudeTextBytes > CLAUDE_CODE_MAX_TEXT_BYTES) {
-  console.error(`plugins/claude-code non-image files (+ LICENSE) are ${(claudeTextBytes / 1024).toFixed(1)} KiB (limit ${CLAUDE_CODE_MAX_TEXT_BYTES / 1024} KiB)`);
-  process.exit(1);
-}
 
 // Codex
 put("plugins/codex/.codex-plugin/plugin.json", json({ ...meta, skills: "./skills/", mcpServers: "./.mcp.json" }));
@@ -547,7 +452,7 @@ The plugin bundles Propello workflows and skills for accessibility, performance,
 `);
 put("plugins/antigravity/mcp_config.json", json({ mcpServers: { propello: { url: MCP_URL, headers: PLUGIN_HEADER } } }));
 put("plugins/antigravity/rules/propello.md", `---\ntrigger: model_decision\ndescription: Work on a Propello site or web app through the Propello MCP server.\n---\n\n# Propello\n\n${readFileSync(join(root, "instructions.md"), "utf8").trim()}\n`);
-withSkills("plugins/antigravity", { maxBodyBytes: ANTIGRAVITY_SKILL_BODY_LIMIT });
+withSkills("plugins/antigravity", ANTIGRAVITY_SKILL_BODY_LIMIT);
 
 // ── write or check ──────────────────────────────────────────────────────────
 const stale: string[] = [];

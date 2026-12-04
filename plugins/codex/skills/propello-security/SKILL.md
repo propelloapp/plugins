@@ -27,5 +27,5 @@ bundle and reports `security/...` findings with the file and line. Fix errors fi
 ## When a key leaked
 
 If a finding shows a real key in the repo or the bundle, removing it isn't enough: it must be rotated. Tell the owner
-which key, in plain words, and that they replace it in that service and then on the Env page. Then fix the code,
-`exec "pnpm typecheck"`, `exec "pnpm test"`, commit, and check again.
+which key, in plain words, and that they replace it in that service and then on the Env page. Fix the code and
+verify the affected behavior and finding in the same verification pass.
