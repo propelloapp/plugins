@@ -1,0 +1,16 @@
+{
+  "name": "propello",
+  "description": "Create and edit Propello sites and web apps, manage and rotate preview access links, push Git commits, and publish releases live through the Propello MCP server.",
+  "owner": {
+    "name": "Propello",
+    "url": "https://propello.app"
+  },
+  "plugins": [
+    {
+      "name": "propello",
+      "source": "./plugins/claude-directory",
+      "description": "Create and edit Propello sites and web apps, manage and rotate preview access links, push Git commits, and publish releases live through the Propello MCP server.",
+      "version": "0.1.0"
+    }
+  ]
+}

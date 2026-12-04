@@ -1,0 +1,23 @@
+{
+  "name": "propello",
+  "version": "0.1.0",
+  "description": "Create and edit Propello sites and web apps, manage and rotate preview access links, push Git commits, and publish releases live through the Propello MCP server.",
+  "license": "MIT",
+  "author": {
+    "name": "Propello",
+    "url": "https://propello.app"
+  },
+  "homepage": "https://propello.app/docs",
+  "repository": "https://github.com/propelloapp/plugins",
+  "privacyPolicyUrl": "https://propello.app/privacy",
+  "termsOfServiceUrl": "https://propello.app/terms",
+  "supportUrl": "https://propello.app/about#contact",
+  "keywords": [
+    "websites",
+    "web-apps",
+    "astro",
+    "tanstack",
+    "hosting",
+    "deployment"
+  ]
+}

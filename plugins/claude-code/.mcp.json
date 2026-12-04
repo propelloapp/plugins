@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "propello": {
+      "type": "http",
+      "url": "https://app.propello.app/mcp",
+      "headers": {
+        "X-Propello-Plugin": "0.1.0"
+      }
+    }
+  }
+}
