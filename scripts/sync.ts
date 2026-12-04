@@ -400,8 +400,49 @@ Tool inputs and file edits are sent to \`${CLAUDE_DIRECTORY_MCP_URL}\` under you
 `);
 
 // Codex
-put("plugins/codex/.codex-plugin/plugin.json", json({ ...meta, skills: "./skills/", mcpServers: "./.mcp.json" }));
-put("plugins/codex/.mcp.json", json({ mcpServers: { propello: { url: MCP_URL, http_headers: PLUGIN_HEADER } } }));
+const codexIcon = readFileSync(join(root, "assets/icon.png"));
+put("plugins/codex/.codex-plugin/plugin.json", json({
+  ...meta,
+  keywords: KEYWORDS,
+  skills: "./skills/",
+  mcpServers: "./.mcp.json",
+  interface: {
+    displayName: "Propello",
+    shortDescription: "Build & host sites & web apps",
+    longDescription:
+      "Build, preview, check, publish, and roll back Astro sites and TanStack Start web apps hosted on Cloudflare through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
+    developerName: "Propello",
+    category: "Developer Tools",
+    capabilities: [
+      "Create and edit Astro sites and TanStack Start web apps",
+      "Preview changes with private access links and screenshots",
+      "Run sandbox checks, tests, and Git commits",
+      "Publish and roll back live Cloudflare deployments",
+    ],
+    websiteURL: "https://propello.app",
+    supportURL: SUPPORT_URL,
+    privacyPolicyURL: PRIVACY_POLICY_URL,
+    termsOfServiceURL: TERMS_OF_SERVICE_URL,
+    defaultPrompt: [
+      "Check which Propello account I'm connected to and list my projects.",
+      "Create an Astro site on Propello and open a preview so I can review it.",
+      "Show me the latest release status for a Propello project.",
+    ],
+    brandColor: "#D93D0E",
+    brandColorDark: "#FF5A1F",
+    composerIcon: "./assets/icon.png",
+    logo: "./assets/logo.png",
+  },
+  extensions: {
+    "com.openai": {
+      onboardingSkill: "./skills/propello/SKILL.md",
+    },
+  },
+}));
+put("plugins/codex/.mcp.json", json({ mcpServers: { propello: { url: MCP_URL } } }));
+put("plugins/codex/assets/icon.png", codexIcon);
+put("plugins/codex/assets/logo.png", codexIcon);
+put("plugins/codex/LICENSE", readFileSync(join(root, "LICENSE")));
 withSkills("plugins/codex");
 put(".agents/plugins/marketplace.json", json({
   name: "propello",

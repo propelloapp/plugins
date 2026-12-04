@@ -17,13 +17,13 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `repl_eval` | `apps:write` | writes, destructive, open-world | Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: state stays between calls. Returns stdout, stderr, last expression value, and errors. Pass `stop: true` to end the session. Use `exec` for shell, git, and pnpm commands. |
 | `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. |
 | `git_push` | `apps:write` | writes, idempotent | Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed. |
-| `configure_app` | `apps:write` | writes, idempotent | Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures. |
+| `configure_app` | `apps:write` | writes, destructive, idempotent | Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures. |
 | `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL and status. Starts a stopped development server. Poll while starting if you need the preview. If it crashes, fix the cause and use `restart_preview`. |
 | `restart_preview` | `apps:write` | writes, destructive, open-world | Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`. |
 | `rotate_preview_token` | `apps:write` | writes, destructive | Issue a new private preview URL and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link. |
-| `screenshot` | `apps:write` | read-only, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
+| `screenshot` | `apps:write` | writes, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
 | `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
-| `set_env_var` | `apps:write` | writes, idempotent | Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
+| `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
 | `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both (default: both) without returning the value. Replaces any existing value for that target; the owner can view it on the Env page. |
 | `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete an environment variable's value for preview, production, or both (default: both). Returns `deleted: false` if no value was set for that target. |
 | `release` | `apps:write` | writes, open-world | Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the owner its `confirmationUrl`. |
@@ -181,7 +181,7 @@ Push the app's local HEAD commit to main in its remote repository. Only fast-for
 ## `configure_app`
 
 - **Scope:** `apps:write`
-- **Annotations:** writes, idempotent
+- **Annotations:** writes, destructive, idempotent
 
 Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures.
 
@@ -225,7 +225,7 @@ Issue a new private preview URL and invalidate previous preview links and cookie
 ## `screenshot`
 
 - **Scope:** `apps:write`
-- **Annotations:** read-only, idempotent
+- **Annotations:** writes, idempotent
 
 Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name.
 
@@ -249,7 +249,7 @@ List the app's environment variable names and whether preview and production val
 ## `set_env_var`
 
 - **Scope:** `apps:write`
-- **Annotations:** writes, idempotent
+- **Annotations:** writes, destructive, idempotent
 
 Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.
 

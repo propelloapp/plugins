@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Build, preview, publish, and roll back Propello sites and web apps via the Propello MCP server: edit files, run sandbox commands, set or delete env vars and secrets, rotate preview access links, and send problem reports.",
   "license": "MIT",
   "author": {
@@ -9,6 +9,45 @@
   },
   "homepage": "https://propello.app/docs",
   "repository": "https://github.com/propelloapp/plugins",
+  "keywords": [
+    "websites",
+    "web-apps",
+    "astro",
+    "tanstack",
+    "hosting",
+    "deployment"
+  ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Propello",
+    "shortDescription": "Build & host sites & web apps",
+    "longDescription": "Build, preview, check, publish, and roll back Astro sites and TanStack Start web apps hosted on Cloudflare through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
+    "developerName": "Propello",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Create and edit Astro sites and TanStack Start web apps",
+      "Preview changes with private access links and screenshots",
+      "Run sandbox checks, tests, and Git commits",
+      "Publish and roll back live Cloudflare deployments"
+    ],
+    "websiteURL": "https://propello.app",
+    "supportURL": "https://propello.app/about#contact",
+    "privacyPolicyURL": "https://propello.app/privacy",
+    "termsOfServiceURL": "https://propello.app/terms",
+    "defaultPrompt": [
+      "Check which Propello account I'm connected to and list my projects.",
+      "Create an Astro site on Propello and open a preview so I can review it.",
+      "Show me the latest release status for a Propello project."
+    ],
+    "brandColor": "#D93D0E",
+    "brandColorDark": "#FF5A1F",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/propello/SKILL.md"
+    }
+  }
 }
