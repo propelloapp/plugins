@@ -29,6 +29,7 @@ database through Drizzle, and a notes example to replace. It's a standard Cloudf
    magic links, organizations); third-party accounts (Google, GitHub, Resend) are the owner's: walk them through
    setup, never take their secrets in chat.
 5. **New platform resources go through propello.json** (`propello-integrations`), not by hand in Cloudflare.
+6. **Preview origin & sign-in:** Test sign-in, cookies, and redirects through the private link from `get_preview_url`, and use its origin (`new URL(preview.url).origin`, never `?pt=`) for absolute URLs and OAuth callbacks. For an older app whose dev server still sees a sandbox localhost URL, add a development-only Worker entrypoint (`src/server.ts`) that restores the request URL from `x-propello-preview-origin` before auth and routing, restores `Origin` only when `x-propello-original-origin` equals that preview origin, and deletes both headers before passing the request on. Trust those headers only in dev behind Propello's authenticated preview proxy.
 
 ## Checking
 
