@@ -1,0 +1,29 @@
+{
+  "Get started": {
+    "index": "What Propello does, how it works with your AI assistant, and what is included.",
+    "connect": "Connect Claude, Codex, Antigravity, Cursor, or another MCP assistant to Propello.",
+    "build/first-project": "Create, preview, and launch your first website or web app with starter prompts."
+  },
+  "Assistants": {
+    "connect/claude": "Connect Propello in claude.ai, Claude Desktop, or Claude Code.",
+    "connect/codex": "Connect Propello in the ChatGPT desktop app, Codex CLI, or IDE extension.",
+    "connect/antigravity": "Connect Propello in the Antigravity app, IDE, or CLI.",
+    "connect/cursor": "Connect Propello in Cursor."
+  },
+  "Launch & manage": {
+    "build/releases": "How private previews, pre-launch checks, safe launches, rollback, and code export work.",
+    "build/domains": "Connect or buy a custom web address, choose a plan, and understand build hours.",
+    "integrations": "Built-in sign-in, saved data, file uploads, and connecting Stripe, Resend, or Supabase."
+  },
+  "Migration": {
+    "migrate/lovable": "Move an existing site or app from Lovable to Propello without taking your live site down."
+  },
+  "Reference": {
+    "reference": "Technical specifications for developers and AI assistants.",
+    "reference/propello-json": { "description": "Schema and example for an app’s configuration.", "generated": "propello-json.md" },
+    "reference/platform": { "description": "Release primitives, blockers, limits, and reserved names.", "generated": "platform-reference.md" },
+    "reference/mcp-tools": { "description": "MCP tools, arguments, annotations, and scopes.", "generated": "mcp-tools.md" },
+    "reference/cli": { "description": "Commands and flags available in the app sandbox.", "generated": "cli.md" },
+    "reference/errors": { "description": "How MCP reports errors and owner actions.", "generated": "errors.md" }
+  }
+}

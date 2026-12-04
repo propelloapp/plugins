@@ -1,0 +1,5244 @@
+[
+  {
+    "name": "whoami",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Show the signed-in Propello account, MCP client, OAuth scopes, monthly build time remaining, app slot usage, and the docs URL.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "user": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "email": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "email"
+          ],
+          "additionalProperties": false
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "buildTime": {
+          "type": "object",
+          "properties": {
+            "usedHours": {
+              "type": "number"
+            },
+            "limitHours": {
+              "type": "number"
+            },
+            "remainingHours": {
+              "type": "number"
+            },
+            "resetsOn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "usedHours",
+            "limitHours",
+            "remainingHours",
+            "resetsOn"
+          ],
+          "additionalProperties": false
+        },
+        "apps": {
+          "type": "object",
+          "properties": {
+            "used": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "used",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "docsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "message",
+        "user",
+        "clientId",
+        "scopes",
+        "buildTime",
+        "apps",
+        "docsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_context",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, preview URL, relevant skills, and next step. Read fresh from the working copy on each call.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "site",
+                "app"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "address": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previewUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "liveUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "address",
+            "previewUrl",
+            "liveUrl"
+          ],
+          "additionalProperties": false
+        },
+        "agentsMd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "propello": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "schema": {
+                  "type": "number",
+                  "const": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "site",
+                    "app"
+                  ]
+                },
+                "env": {
+                  "type": "object",
+                  "properties": {
+                    "required": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "optional": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "required",
+                    "optional"
+                  ],
+                  "additionalProperties": false
+                },
+                "integrations": {
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "binding": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "d1"
+                          },
+                          "migrationsDir": {
+                            "default": "migrations",
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                          }
+                        },
+                        "required": [
+                          "binding",
+                          "reason",
+                          "type",
+                          "migrationsDir"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "binding": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "r2"
+                          }
+                        },
+                        "required": [
+                          "binding",
+                          "reason",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "binding": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "ratelimit"
+                          },
+                          "limit": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "period": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "const": 10
+                              },
+                              {
+                                "type": "number",
+                                "const": 60
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "binding",
+                          "reason",
+                          "type",
+                          "limit",
+                          "period"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "secret"
+                          },
+                          "name": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "name",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "turnstile"
+                          },
+                          "siteKeyEnv": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "secretEnv": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "siteKeyEnv",
+                          "secretEnv",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "release": {
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "run": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "artifact": {
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                          },
+                          "report": {
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "run"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "job": {
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "job"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 300
+                              },
+                              "use": {
+                                "type": "string",
+                                "const": "d1.migrate"
+                              },
+                              "with": {
+                                "type": "object",
+                                "properties": {
+                                  "binding": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                                  }
+                                },
+                                "required": [
+                                  "binding"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "use",
+                              "with"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 300
+                              },
+                              "use": {
+                                "type": "string",
+                                "const": "deploy.candidate"
+                              },
+                              "with": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "use"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 300
+                              },
+                              "use": {
+                                "type": "string",
+                                "const": "smoke"
+                              },
+                              "with": {
+                                "type": "object",
+                                "properties": {
+                                  "paths": {
+                                    "minItems": 1,
+                                    "maxItems": 10,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 240,
+                                      "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "paths"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "use",
+                              "with"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 300
+                              },
+                              "use": {
+                                "type": "string",
+                                "const": "switch"
+                              },
+                              "with": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "use"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "schema",
+                "kind",
+                "env",
+                "integrations",
+                "release"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "git": {
+          "type": "object",
+          "properties": {
+            "head": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{7,40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dirty": {
+              "type": "boolean"
+            },
+            "unpushed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "head",
+            "dirty",
+            "unpushed"
+          ],
+          "additionalProperties": false
+        },
+        "env": {
+          "type": "object",
+          "properties": {
+            "missing": {
+              "type": "object",
+              "properties": {
+                "preview": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "production": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "preview",
+                "production"
+              ],
+              "additionalProperties": false
+            },
+            "envUrl": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "missing",
+            "envUrl"
+          ],
+          "additionalProperties": false
+        },
+        "lastRelease": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "queued",
+                    "building",
+                    "blocked",
+                    "needs_confirmation",
+                    "migrating",
+                    "candidate",
+                    "switching",
+                    "live",
+                    "superseded",
+                    "failed",
+                    "rolled_back"
+                  ]
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{7,40}$"
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "confirmationUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "report": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "warnings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "scores": {
+                          "type": "object",
+                          "properties": {
+                            "copywriter": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "designer": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "marketer": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "seo": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "geo": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "accessibility": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "performance": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "security": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "data": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "astro": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "errors",
+                        "warnings",
+                        "scores"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "expert": {
+                        "type": "string",
+                        "enum": [
+                          "copywriter",
+                          "designer",
+                          "marketer",
+                          "seo",
+                          "geo",
+                          "accessibility",
+                          "performance",
+                          "security",
+                          "data",
+                          "astro"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "error",
+                          "warning",
+                          "info"
+                        ]
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "page": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "selector": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "help": {
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "expert",
+                      "id",
+                      "severity",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "commit",
+                "at",
+                "report",
+                "findings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "todo": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "skillsVersion": {
+          "type": "string"
+        },
+        "nextStep": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "agentsMd",
+        "propello",
+        "git",
+        "env",
+        "lastRelease",
+        "todo",
+        "skills",
+        "skillsVersion",
+        "nextStep"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_skill",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`).",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Skill name to read. Omit to list all available skills.",
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "description": "File within the skill to read (default: \"SKILL.md\", or a path under \"references/\").",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_apps",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "List the apps owned by the signed-in account with their kind, status, preview URL, and public address.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "site",
+                  "app"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "provisioning",
+                  "running",
+                  "sleeping",
+                  "deleting",
+                  "error"
+                ]
+              },
+              "port": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sandboxId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              "lastActiveAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "propelloVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "slug": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "siteUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "previewUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "domain": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "hostname": {
+                        "type": "string"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "hostname",
+                      "active"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "free",
+                  "launch",
+                  "launch_pro"
+                ]
+              },
+              "billing": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "renewsAs": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "launch",
+                              "launch_pro"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "paidThrough": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "renewsAs",
+                      "paidThrough"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "suspendedAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "suspendedReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "status",
+              "port",
+              "sandboxId",
+              "lastActiveAt",
+              "propelloVersion",
+              "slug",
+              "siteUrl",
+              "previewUrl",
+              "domain",
+              "plan",
+              "billing"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "apps"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_app",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `get_app` until status is \"running\", then call `get_context`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name for the app."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "site",
+            "app"
+          ],
+          "description": "\"site\" (Astro: pages, blog, marketing) or \"app\" (TanStack Start: sign-in, data, files, payments)."
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "site",
+                "app"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "provisioning",
+                "running",
+                "sleeping",
+                "deleting",
+                "error"
+              ]
+            },
+            "port": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sandboxId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "lastActiveAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propelloVersion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "slug": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "siteUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previewUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hostname",
+                    "active"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "free",
+                "launch",
+                "launch_pro"
+              ]
+            },
+            "billing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "renewsAs": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "launch",
+                            "launch_pro"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "paidThrough": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "renewsAs",
+                    "paidThrough"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedReason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "status",
+            "port",
+            "sandboxId",
+            "lastActiveAt",
+            "propelloVersion",
+            "slug",
+            "siteUrl",
+            "previewUrl",
+            "domain",
+            "plan",
+            "billing"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "app"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_app",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Get one app by id, including its status, preview URL, public address, custom domain, and plan.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "site",
+                "app"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "provisioning",
+                "running",
+                "sleeping",
+                "deleting",
+                "error"
+              ]
+            },
+            "port": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sandboxId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "lastActiveAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propelloVersion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "slug": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "siteUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previewUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hostname",
+                    "active"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "free",
+                "launch",
+                "launch_pro"
+              ]
+            },
+            "billing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "renewsAs": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "launch",
+                            "launch_pro"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "paidThrough": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "renewsAs",
+                    "paidThrough"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedReason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "status",
+            "port",
+            "sandboxId",
+            "lastActiveAt",
+            "propelloVersion",
+            "slug",
+            "siteUrl",
+            "previewUrl",
+            "domain",
+            "plan",
+            "billing"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "app"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_file",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Read numbered lines from a UTF-8 text file inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEndings` to recover each line's original ending. Use `offset` and `limit` for large files.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "File path relative to the app repo root."
+        },
+        "offset": {
+          "description": "1-based starting line number (default: 1).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "description": "Maximum number of lines to return (default: 200, max: 2000).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "required": [
+        "appId",
+        "path"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "lineEndings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "\n",
+              "\r\n",
+              ""
+            ]
+          },
+          "description": "Original ending of each returned line. An empty string means no newline."
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalLines": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "content",
+        "lineEndings",
+        "startLine",
+        "endLine",
+        "totalLines",
+        "truncated"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "edit_file",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Edit a file in the app's sandbox working copy by exact string replacement, returning a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. Prefer this over `exec` for code edits.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "File path relative to the app repo root."
+        },
+        "oldString": {
+          "type": "string",
+          "description": "Exact text to replace. Pass \"\" only to create a new file (refused if a non-empty file already exists)."
+        },
+        "newString": {
+          "type": "string",
+          "description": "Replacement text, or full file content when creating a new file."
+        },
+        "replaceAll": {
+          "description": "Replace every occurrence of `oldString` instead of requiring a single unique match.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "appId",
+        "path",
+        "oldString",
+        "newString"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "created": {
+          "type": "boolean"
+        },
+        "replacements": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "diff": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "created",
+        "replacements",
+        "diff"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "exec",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shell command to run via `sh -lc`."
+        },
+        "cwd": {
+          "description": "Working directory relative to the repo root (must stay inside it).",
+          "type": "string"
+        },
+        "timeoutMs": {
+          "description": "Command timeout in milliseconds (max: 600000).",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 600000
+        }
+      },
+      "required": [
+        "appId",
+        "command"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "exitCode": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exitCode",
+        "stdout",
+        "stderr"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "repl_eval",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: state stays between calls. Returns stdout, stderr, last expression value, and errors. Pass `stop: true` to end the session. Use `exec` for shell, git, and pnpm commands.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "code": {
+          "description": "JavaScript code to evaluate in the persistent Node session. Required unless `stop: true`.",
+          "type": "string",
+          "maxLength": 1000000
+        },
+        "timeoutMs": {
+          "description": "Timeout in ms (default: 60000, max: 600000).",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 600000
+        },
+        "reset": {
+          "description": "Restart the session fresh before running `code`.",
+          "type": "boolean"
+        },
+        "stop": {
+          "description": "End the app's REPL session instead of running code.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timedOut": {
+          "type": "boolean"
+        },
+        "sessionRestarted": {
+          "type": "boolean"
+        },
+        "sessionEnded": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "stopped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stdout",
+        "stderr",
+        "result",
+        "error",
+        "timedOut",
+        "sessionRestarted",
+        "sessionEnded",
+        "notes",
+        "durationMs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "git_commit",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Commit message explaining why the change was made."
+        }
+      },
+      "required": [
+        "appId",
+        "message"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "pushed": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha",
+        "pushed"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "git_push",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "branch": {
+          "type": "string",
+          "const": "main"
+        }
+      },
+      "required": [
+        "sha",
+        "branch"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "configure_app",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "env": {
+          "description": "Full `env` section (`required` and `optional` lists with reasons).",
+          "type": "object",
+          "properties": {
+            "required": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "optional": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "required",
+            "optional"
+          ],
+          "additionalProperties": false
+        },
+        "integrations": {
+          "description": "Full `integrations` list (each entry with a reason).",
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "d1"
+                  },
+                  "migrationsDir": {
+                    "default": "migrations",
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                  }
+                },
+                "required": [
+                  "binding",
+                  "reason",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "r2"
+                  }
+                },
+                "required": [
+                  "binding",
+                  "reason",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "ratelimit"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "period": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 10
+                      },
+                      {
+                        "type": "number",
+                        "const": 60
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "binding",
+                  "reason",
+                  "type",
+                  "limit",
+                  "period"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "secret"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "turnstile"
+                  },
+                  "siteKeyEnv": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "secretEnv": {
+                    "type": "string",
+                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "type",
+                  "siteKeyEnv",
+                  "secretEnv",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "release": {
+          "description": "Full ordered `release` step list (each step with an id and reason).",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "run": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "artifact": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                  },
+                  "report": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason",
+                  "run"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "job": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason",
+                  "job"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "use": {
+                        "type": "string",
+                        "const": "d1.migrate"
+                      },
+                      "with": {
+                        "type": "object",
+                        "properties": {
+                          "binding": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          }
+                        },
+                        "required": [
+                          "binding"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "use",
+                      "with"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "use": {
+                        "type": "string",
+                        "const": "deploy.candidate"
+                      },
+                      "with": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "use"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "use": {
+                        "type": "string",
+                        "const": "smoke"
+                      },
+                      "with": {
+                        "type": "object",
+                        "properties": {
+                          "paths": {
+                            "minItems": 1,
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 240,
+                              "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "paths"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "use",
+                      "with"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "use": {
+                        "type": "string",
+                        "const": "switch"
+                      },
+                      "with": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "use"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "type": "number",
+              "const": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "site",
+                "app"
+              ]
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "required": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "optional": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "required",
+                "optional"
+              ],
+              "additionalProperties": false
+            },
+            "integrations": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "d1"
+                      },
+                      "migrationsDir": {
+                        "default": "migrations",
+                        "type": "string",
+                        "maxLength": 240,
+                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                      }
+                    },
+                    "required": [
+                      "binding",
+                      "reason",
+                      "type",
+                      "migrationsDir"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "r2"
+                      }
+                    },
+                    "required": [
+                      "binding",
+                      "reason",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "binding": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "ratelimit"
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "period": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "const": 10
+                          },
+                          {
+                            "type": "number",
+                            "const": 60
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "binding",
+                      "reason",
+                      "type",
+                      "limit",
+                      "period"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "secret"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "turnstile"
+                      },
+                      "siteKeyEnv": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "secretEnv": {
+                        "type": "string",
+                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "siteKeyEnv",
+                      "secretEnv",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "release": {
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "run": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "artifact": {
+                        "type": "string",
+                        "maxLength": 240,
+                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                      },
+                      "report": {
+                        "type": "string",
+                        "maxLength": 240,
+                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "run"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "job": {
+                        "type": "string",
+                        "maxLength": 240,
+                        "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "reason",
+                      "job"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "use": {
+                            "type": "string",
+                            "const": "d1.migrate"
+                          },
+                          "with": {
+                            "type": "object",
+                            "properties": {
+                              "binding": {
+                                "type": "string",
+                                "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                              }
+                            },
+                            "required": [
+                              "binding"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "use",
+                          "with"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "use": {
+                            "type": "string",
+                            "const": "deploy.candidate"
+                          },
+                          "with": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "use"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "use": {
+                            "type": "string",
+                            "const": "smoke"
+                          },
+                          "with": {
+                            "type": "object",
+                            "properties": {
+                              "paths": {
+                                "minItems": 1,
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 240,
+                                  "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "paths"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "use",
+                          "with"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 300
+                          },
+                          "use": {
+                            "type": "string",
+                            "const": "switch"
+                          },
+                          "with": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reason",
+                          "use"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "schema",
+            "kind",
+            "env",
+            "integrations",
+            "release"
+          ],
+          "additionalProperties": false
+        },
+        "missingEnv": {
+          "type": "object",
+          "properties": {
+            "preview": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "production": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "preview",
+            "production"
+          ],
+          "additionalProperties": false
+        },
+        "envUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "contract",
+        "missingEnv",
+        "envUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_preview_url",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Start the app's preview dev server if needed and return its private preview URL with access token. Poll until status is \"ready\"; if \"crashed\", fix the error and retry with `restart: true`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "command": {
+          "description": "Optional dev command override (must listen on $PORT).",
+          "type": "string",
+          "minLength": 1
+        },
+        "restart": {
+          "description": "Restart a running or crashed dev server.",
+          "type": "boolean"
+        },
+        "rotateToken": {
+          "description": "Generate a new preview access token, invalidating older links.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "starting",
+            "ready",
+            "crashed"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "status",
+        "port",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "screenshot",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "path": {
+          "description": "Page path on the preview (default: \"/\").",
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^\\/"
+        },
+        "width": {
+          "description": "Viewport width in CSS pixels (e.g., 390 for phone, 1440 for desktop; default: 1280).",
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 2560
+        },
+        "fullPage": {
+          "description": "Capture the full scrollable page instead of only the initial viewport.",
+          "type": "boolean"
+        },
+        "shot": {
+          "description": "Name of a stored screenshot from a check report to retrieve instead of taking a fresh one.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,200}\\.png$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "width",
+        "height",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_env_vars",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "envVars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "preview": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "updatedAt": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "shared": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "updatedAt",
+                      "shared"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "production": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "updatedAt": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "shared": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "updatedAt",
+                      "shared"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "updatedAt",
+              "preview",
+              "production"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "envVars"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_env_var",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "key": {
+          "type": "string",
+          "description": "Environment variable name (uppercase letters, digits, underscores)."
+        },
+        "value": {
+          "type": "string",
+          "description": "Single-line value (up to 5 KB). Must not be a live credential."
+        },
+        "target": {
+          "description": "Target environment (default: \"preview\"). \"production\" or \"both\" returns the Env page link for the owner.",
+          "type": "string",
+          "enum": [
+            "both",
+            "preview",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "appId",
+        "key",
+        "value"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "both",
+            "preview",
+            "production"
+          ]
+        },
+        "warning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "updatedAt",
+        "target",
+        "warning"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "generate_secret",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both (default: both) without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "key": {
+          "type": "string",
+          "description": "Environment variable name to generate."
+        },
+        "length": {
+          "description": "Secret length in characters (default: 32, range: 16-256).",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 256
+        },
+        "target": {
+          "description": "Target environment: \"preview\", \"production\", or \"both\" (default: \"both\").",
+          "type": "string",
+          "enum": [
+            "both",
+            "preview",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "appId",
+        "key"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "length": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "both",
+            "preview",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "updatedAt",
+        "length",
+        "target"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_env_var",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Delete an environment variable's value for preview, production, or both (default: both). Returns `deleted: false` if no value was set for that target.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "key": {
+          "type": "string",
+          "description": "Environment variable name to delete."
+        },
+        "target": {
+          "description": "Target environment: \"preview\", \"production\", or \"both\" (default: \"both\").",
+          "type": "string",
+          "enum": [
+            "both",
+            "preview",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "appId",
+        "key"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "deleted"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "release",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the owner its `confirmationUrl`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "commitSha": {
+          "description": "Specific pushed commit SHA to release (default: latest commit on main).",
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        }
+      },
+      "required": [
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "releaseId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "commitSha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "releaseId",
+        "status",
+        "commitSha",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "release_status",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "Inspect one release (with `releaseId`) including status, plan, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list the latest 50 releases.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "releaseId": {
+          "description": "Release id to inspect. Omit to list the latest 50 releases newest-first.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "release": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "release",
+                "rollback"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "building",
+                "blocked",
+                "needs_confirmation",
+                "migrating",
+                "candidate",
+                "switching",
+                "live",
+                "superseded",
+                "failed",
+                "rolled_back"
+              ]
+            },
+            "commitSha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{7,40}$"
+            },
+            "rollbackOf": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "code",
+                    "restore"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "migrations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "additive",
+                      "breaking"
+                    ]
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "applied": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "hash",
+                  "kind",
+                  "reasons",
+                  "applied"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "breaking": {
+              "type": "boolean"
+            },
+            "confirmed": {
+              "type": "boolean"
+            },
+            "blockers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "build_failed",
+                      "missing_env",
+                      "edited_migration",
+                      "cascade_delete"
+                    ]
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "startedAt": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finishedAt": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "succeeded",
+                      "failed"
+                    ]
+                  },
+                  "output": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "reason",
+                  "startedAt",
+                  "finishedAt",
+                  "outcome",
+                  "output"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "confirmationReasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "requiredEnv": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "report": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "commitSha": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{7,40}$"
+                    },
+                    "experts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "copywriter",
+                          "designer",
+                          "marketer",
+                          "seo",
+                          "geo",
+                          "accessibility",
+                          "performance",
+                          "security",
+                          "data",
+                          "astro"
+                        ]
+                      }
+                    },
+                    "scores": {
+                      "type": "object",
+                      "properties": {
+                        "copywriter": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "designer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "marketer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seo": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "geo": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "accessibility": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "performance": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "security": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "data": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "astro": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "overallScore": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "errors": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "warnings": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "info": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "placeholders": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "built": {
+                      "type": "boolean"
+                    },
+                    "browser": {
+                      "type": "boolean"
+                    },
+                    "hasHtml": {
+                      "type": "boolean"
+                    },
+                    "durationMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "commitSha",
+                    "experts",
+                    "scores",
+                    "overallScore",
+                    "errors",
+                    "warnings",
+                    "info",
+                    "placeholders",
+                    "pages",
+                    "built",
+                    "browser",
+                    "hasHtml",
+                    "durationMs"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "bookmarkAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "appId",
+            "kind",
+            "status",
+            "commitSha",
+            "rollbackOf",
+            "mode",
+            "migrations",
+            "breaking",
+            "confirmed",
+            "blockers",
+            "steps",
+            "confirmationReasons",
+            "warnings",
+            "requiredEnv",
+            "report",
+            "bookmarkAt",
+            "error",
+            "url",
+            "createdAt",
+            "finishedAt"
+          ],
+          "additionalProperties": false
+        },
+        "confirmationUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "rollback": {
+          "type": "object",
+          "properties": {
+            "releaseId": {
+              "type": "string"
+            },
+            "commitSha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{7,40}$"
+            },
+            "code": {
+              "type": "object",
+              "properties": {
+                "available": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "available",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "breakingSince": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "additive",
+                      "breaking"
+                    ]
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "applied": {
+                    "type": "boolean"
+                  },
+                  "releaseId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "hash",
+                  "kind",
+                  "reasons",
+                  "applied",
+                  "releaseId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "recommend": {
+              "type": "string",
+              "enum": [
+                "code",
+                "fix_forward"
+              ]
+            },
+            "restore": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "since": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "expiresAt": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "lost": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "payments": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "users",
+                        "payments"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "reason",
+                    "since",
+                    "expiresAt",
+                    "lost"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "restoreUrl": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "releaseId",
+            "commitSha",
+            "code",
+            "breakingSince",
+            "recommend",
+            "restore"
+          ],
+          "additionalProperties": false
+        },
+        "releases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "appId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "release",
+                  "rollback"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "building",
+                  "blocked",
+                  "needs_confirmation",
+                  "migrating",
+                  "candidate",
+                  "switching",
+                  "live",
+                  "superseded",
+                  "failed",
+                  "rolled_back"
+                ]
+              },
+              "commitSha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{7,40}$"
+              },
+              "rollbackOf": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mode": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "code",
+                      "restore"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "migrations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "additive",
+                        "breaking"
+                      ]
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "applied": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash",
+                    "kind",
+                    "reasons",
+                    "applied"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "breaking": {
+                "type": "boolean"
+              },
+              "confirmed": {
+                "type": "boolean"
+              },
+              "blockers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "build_failed",
+                        "missing_env",
+                        "edited_migration",
+                        "cascade_delete"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finishedAt": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    },
+                    "output": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "reason",
+                    "startedAt",
+                    "finishedAt",
+                    "outcome",
+                    "output"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "confirmationReasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "requiredEnv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "report": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "commitSha": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{7,40}$"
+                      },
+                      "experts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "copywriter",
+                            "designer",
+                            "marketer",
+                            "seo",
+                            "geo",
+                            "accessibility",
+                            "performance",
+                            "security",
+                            "data",
+                            "astro"
+                          ]
+                        }
+                      },
+                      "scores": {
+                        "type": "object",
+                        "properties": {
+                          "copywriter": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "designer": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "marketer": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seo": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "geo": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "accessibility": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "performance": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "security": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "astro": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "overallScore": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "errors": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "warnings": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "info": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "placeholders": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "pages": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "built": {
+                        "type": "boolean"
+                      },
+                      "browser": {
+                        "type": "boolean"
+                      },
+                      "hasHtml": {
+                        "type": "boolean"
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "commitSha",
+                      "experts",
+                      "scores",
+                      "overallScore",
+                      "errors",
+                      "warnings",
+                      "info",
+                      "placeholders",
+                      "pages",
+                      "built",
+                      "browser",
+                      "hasHtml",
+                      "durationMs"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bookmarkAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "finishedAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "appId",
+              "kind",
+              "status",
+              "commitSha",
+              "rollbackOf",
+              "mode",
+              "migrations",
+              "breaking",
+              "confirmed",
+              "blockers",
+              "steps",
+              "confirmationReasons",
+              "warnings",
+              "requiredEnv",
+              "report",
+              "bookmarkAt",
+              "error",
+              "url",
+              "createdAt",
+              "finishedAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "rollback",
+    "scope": "apps:write",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the owner can decide whether to restore data.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "releaseId": {
+          "type": "string",
+          "description": "Id of the superseded release to redeploy."
+        }
+      },
+      "required": [
+        "appId",
+        "releaseId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "releaseId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "releaseId",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_integrations",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "List the app's platform integrations with their propello.json reasons, provisioning state, and whether the live release binds them, plus the Integrations page link. Removing an unbound resource is owner-only.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "integrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "d1",
+                  "r2",
+                  "turnstile",
+                  "secret",
+                  "ratelimit"
+                ]
+              },
+              "binding": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bound": {
+                "type": "boolean"
+              },
+              "provisioned": {
+                "type": "boolean"
+              },
+              "removable": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "binding",
+              "resource",
+              "reason",
+              "bound",
+              "provisioned",
+              "removable",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "integrationsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "integrations",
+        "integrationsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "report_problem",
+    "scope": "apps:read",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "description": "Report a bug, abuse, or security issue with Propello or a hosted app. Optionally pass `appId` when the report concerns one of the signed-in account's apps.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "default": "bug",
+          "description": "Report category (default: \"bug\").",
+          "type": "string",
+          "enum": [
+            "phishing",
+            "malware",
+            "scam",
+            "copyright",
+            "privacy",
+            "harassment",
+            "spam",
+            "security",
+            "bug",
+            "other"
+          ]
+        },
+        "targetUrl": {
+          "description": "URL related to the issue.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 5000,
+          "description": "Detailed description of the problem."
+        },
+        "appId": {
+          "description": "Optional id of the affected app.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "description"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "const": "received"
+        }
+      },
+      "required": [
+        "reportId",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
