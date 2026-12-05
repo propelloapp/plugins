@@ -16,11 +16,10 @@ Install at user scope so Propello is available from any session.
 /plugin install propello@propello
 ```
 
-Open `/mcp` and sign in to the Propello server when prompted. This plugin includes the Propello project skill and
-uses the scoped MCP endpoint at `https://app.propello.app/mcp/directory`.
+Open `/mcp` and sign in to the Propello server when prompted. This plugin connects to `https://app.propello.app/mcp`
+and includes the core Propello skill; the server provides additional skills through `get_skill`.
 
-For shell commands, environment management, rollback, and the complete skill library, connect Claude Code to the
-full MCP server directly. Open `/mcp` after adding the server to sign in. The server provides skills through `get_skill`.
+You can also connect Claude Code to the MCP server directly without installing the plugin:
 
 ```sh
 claude mcp add --transport http --scope user propello https://app.propello.app/mcp
@@ -101,7 +100,7 @@ agy plugin validate --strict plugins/antigravity
 ```
 
 The repository's `.claude-plugin/marketplace.json` lists the same `plugins/claude-directory` package that you submit
-to the public Claude directory. In the developer portal, submit `https://app.propello.app/mcp/directory` as an MCP
+to the public Claude directory. In the developer portal, submit `https://app.propello.app/mcp` as an MCP
 connector. Then submit `propelloapp/plugins` as a plugin bundle with `plugins/claude-directory` in the **Plugin path**
 field. Use the portal's Validate step for its additional checks. [Anthropic's submission guide](https://claude.com/docs/plugins/submit)
 

@@ -3,6 +3,7 @@
     "name": "whoami",
     "scope": "apps:read",
     "annotations": {
+      "title": "Account info",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -122,6 +123,7 @@
     "name": "get_context",
     "scope": "apps:write",
     "annotations": {
+      "title": "Get app context",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1058,6 +1060,7 @@
     "name": "get_skill",
     "scope": "apps:read",
     "annotations": {
+      "title": "Get Propello skill",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1133,6 +1136,7 @@
     "name": "list_apps",
     "scope": "apps:read",
     "annotations": {
+      "title": "List apps",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1364,6 +1368,7 @@
     "name": "create_app",
     "scope": "apps:write",
     "annotations": {
+      "title": "Create app",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -1611,6 +1616,7 @@
     "name": "get_app",
     "scope": "apps:read",
     "annotations": {
+      "title": "Get app",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1849,6 +1855,7 @@
     "name": "read_file",
     "scope": "apps:write",
     "annotations": {
+      "title": "Read file",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1946,6 +1953,7 @@
     "name": "edit_file",
     "scope": "apps:write",
     "annotations": {
+      "title": "Edit file",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -2025,6 +2033,7 @@
     "name": "undo_file_edit",
     "scope": "apps:write",
     "annotations": {
+      "title": "Undo file edit",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
@@ -2071,6 +2080,7 @@
     "name": "exec",
     "scope": "apps:write",
     "annotations": {
+      "title": "Run sandbox command",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -2137,6 +2147,7 @@
     "name": "repl_eval",
     "scope": "apps:write",
     "annotations": {
+      "title": "Run JavaScript in REPL",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -2245,6 +2256,7 @@
     "name": "git_commit",
     "scope": "apps:write",
     "annotations": {
+      "title": "Commit and push changes",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -2299,6 +2311,7 @@
     "name": "git_push",
     "scope": "apps:write",
     "annotations": {
+      "title": "Push commits",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -2345,6 +2358,7 @@
     "name": "configure_app",
     "scope": "apps:write",
     "annotations": {
+      "title": "Configure app",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
@@ -3288,6 +3302,7 @@
     "name": "get_preview_url",
     "scope": "apps:write",
     "annotations": {
+      "title": "Get preview URL",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -3351,6 +3366,7 @@
     "name": "restart_preview",
     "scope": "apps:write",
     "annotations": {
+      "title": "Restart preview",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -3419,6 +3435,7 @@
     "name": "rotate_preview_token",
     "scope": "apps:write",
     "annotations": {
+      "title": "Rotate preview token",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -3460,6 +3477,7 @@
     "name": "screenshot",
     "scope": "apps:write",
     "annotations": {
+      "title": "Take preview screenshot",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -3546,6 +3564,7 @@
     "name": "list_env_vars",
     "scope": "apps:read",
     "annotations": {
+      "title": "List environment variables",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -3677,6 +3696,7 @@
     "name": "set_env_var",
     "scope": "apps:write",
     "annotations": {
+      "title": "Set preview environment variable",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
@@ -3758,6 +3778,7 @@
     "name": "generate_secret",
     "scope": "apps:write",
     "annotations": {
+      "title": "Generate secret",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -3840,6 +3861,7 @@
     "name": "delete_env_var",
     "scope": "apps:write",
     "annotations": {
+      "title": "Delete environment variable",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
@@ -3899,6 +3921,7 @@
     "name": "release",
     "scope": "apps:write",
     "annotations": {
+      "title": "Release app",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -3958,6 +3981,7 @@
     "name": "release_status",
     "scope": "apps:read",
     "annotations": {
+      "title": "Release status",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -5181,6 +5205,7 @@
     "name": "rollback",
     "scope": "apps:write",
     "annotations": {
+      "title": "Roll back release",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -5230,6 +5255,7 @@
     "name": "list_integrations",
     "scope": "apps:read",
     "annotations": {
+      "title": "List integrations",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -5340,6 +5366,7 @@
     "name": "report_problem",
     "scope": "apps:read",
     "annotations": {
+      "title": "Report problem",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,

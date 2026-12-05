@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Build, preview, publish, and roll back Propello sites and web apps via the Propello MCP server: edit files, run sandbox commands, set or delete env vars and secrets, rotate preview access links, and send problem reports.",
   "license": "MIT",
   "author": {
