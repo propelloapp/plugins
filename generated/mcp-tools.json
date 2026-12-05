@@ -12,7 +12,8 @@
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "properties": {}
+      "properties": {},
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -140,7 +141,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1076,7 +1078,8 @@
           "type": "string",
           "minLength": 1
         }
-      }
+      },
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1139,7 +1142,8 @@
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "properties": {}
+      "properties": {},
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1388,7 +1392,8 @@
       "required": [
         "name",
         "kind"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1625,7 +1630,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1880,7 +1886,8 @@
       "required": [
         "appId",
         "path"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1978,7 +1985,8 @@
         "path",
         "oldString",
         "newString"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2042,7 +2050,8 @@
       "required": [
         "appId",
         "checkpointId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2097,7 +2106,8 @@
       "required": [
         "appId",
         "command"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2165,7 +2175,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2259,7 +2270,8 @@
       "required": [
         "appId",
         "message"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2306,7 +2318,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3487,7 +3500,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3551,7 +3565,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3700,7 +3715,8 @@
         "appId",
         "key",
         "value"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3747,7 +3763,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both (default: both) without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.",
+    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3769,19 +3785,21 @@
           "maximum": 256
         },
         "target": {
-          "description": "Target environment: \"preview\", \"production\", or \"both\" (default: \"both\").",
           "type": "string",
           "enum": [
             "both",
             "preview",
             "production"
-          ]
+          ],
+          "description": "Target environment: \"preview\", \"production\", or \"both\"."
         }
       },
       "required": [
         "appId",
-        "key"
-      ]
+        "key",
+        "target"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3827,7 +3845,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Delete an environment variable's value for preview, production, or both (default: both). Returns `deleted: false` if no value was set for that target.",
+    "description": "Delete an environment variable's value for preview, production, or both. Returns `deleted: false` if no value was set for that target.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3843,19 +3861,21 @@
           "description": "Environment variable name to delete."
         },
         "target": {
-          "description": "Target environment: \"preview\", \"production\", or \"both\" (default: \"both\").",
           "type": "string",
           "enum": [
             "both",
             "preview",
             "production"
-          ]
+          ],
+          "description": "Target environment: \"preview\", \"production\", or \"both\"."
         }
       },
       "required": [
         "appId",
-        "key"
-      ]
+        "key",
+        "target"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3961,7 +3981,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5228,7 +5249,8 @@
       },
       "required": [
         "appId"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5367,7 +5389,8 @@
       },
       "required": [
         "description"
-      ]
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

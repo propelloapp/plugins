@@ -24,8 +24,8 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `screenshot` | `apps:write` | writes, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
 | `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
 | `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
-| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both (default: both) without returning the value. Replaces any existing value for that target; the owner can view it on the Env page. |
-| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete an environment variable's value for preview, production, or both (default: both). Returns `deleted: false` if no value was set for that target. |
+| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both without returning the value. Replaces any existing value for that target; the owner can view it on the Env page. |
+| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete an environment variable's value for preview, production, or both. Returns `deleted: false` if no value was set for that target. |
 | `release` | `apps:write` | writes, open-world | Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the owner its `confirmationUrl`. |
 | `release_status` | `apps:read` | read-only, idempotent | Inspect one release (with `releaseId`) including status, plan, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list the latest 50 releases. |
 | `rollback` | `apps:write` | writes, destructive, open-world | Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the owner can decide whether to restore data. |
@@ -264,25 +264,25 @@ Set a preview environment variable and restart the preview dev server. Productio
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive
 
-Generate and store a random URL-safe base64 secret for preview, production, or both (default: both) without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.
+Generate and store a random URL-safe base64 secret for preview, production, or both without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name to generate.
 - `length` (`integer`, optional) — Secret length in characters (default: 32, range: 16-256).
-- `target` (`"both"` \| `"preview"` \| `"production"`, optional) — Target environment: "preview", "production", or "both" (default: "both").
+- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview", "production", or "both".
 
 ## `delete_env_var`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent
 
-Delete an environment variable's value for preview, production, or both (default: both). Returns `deleted: false` if no value was set for that target.
+Delete an environment variable's value for preview, production, or both. Returns `deleted: false` if no value was set for that target.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name to delete.
-- `target` (`"both"` \| `"preview"` \| `"production"`, optional) — Target environment: "preview", "production", or "both" (default: "both").
+- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview", "production", or "both".
 
 ## `release`
 
