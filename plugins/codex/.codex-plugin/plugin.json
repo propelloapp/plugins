@@ -47,7 +47,62 @@
   },
   "extensions": {
     "com.openai": {
-      "onboardingSkill": "./skills/propello/SKILL.md"
+      "onboardingSkill": "./skills/propello/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Check the connected Propello account, build-time usage, and list of projects.",
+              "prompt": "Check which Propello account I'm connected to and list my projects.",
+              "tools_triggered": "whoami, list_apps",
+              "expected_behavior": "Returns the signed-in account details, build-time quota, and the list of Propello sites and web apps with their IDs, kinds, and states."
+            },
+            {
+              "description": "Inspect a Propello project's context and read a workspace source file from the cloud sandbox.",
+              "prompt": "Open my Propello project, summarize its setup and latest release status, and show me its main page file.",
+              "tools_triggered": "list_apps, get_context, read_file",
+              "expected_behavior": "Finds the project, retrieves its AGENTS.md, propello.json, git state, missing environment variables, and latest release status via get_context, then reads and summarizes the requested source file."
+            },
+            {
+              "description": "Edit a file in the remote sandbox and open the private preview link to verify the change.",
+              "prompt": "Update the homepage headline on my Propello site to 'Welcome to Our Studio' and give me the private preview link to check it.",
+              "tools_triggered": "get_context, read_file, edit_file, get_preview_url",
+              "expected_behavior": "Reads the target file, applies an exact replacement via edit_file returning a short diff and recovery checkpoint, starts or checks the preview dev server via get_preview_url, and returns the private preview URL and status."
+            },
+            {
+              "description": "List environment variable names without exposing values and enforce owner-only production secrets.",
+              "prompt": "List the environment variables on my Propello app, and set a production STRIPE_SECRET_KEY value for me.",
+              "tools_triggered": "list_apps, list_env_vars, set_env_var",
+              "expected_behavior": "Lists only variable names and presence timestamps via list_env_vars without returning secret values, refuses to accept a production secret in chat via set_env_var, and returns the Propello dashboard Env page link for the owner."
+            },
+            {
+              "description": "Commit and push sandbox changes to main and start a live release.",
+              "prompt": "Commit and push my changes on my Propello project with the message 'Update homepage headline', then start a release and check its status.",
+              "tools_triggered": "git_commit, release, release_status",
+              "expected_behavior": "Commits and pushes workspace changes to main via git_commit, starts a release via release, checks progress with release_status, and reports the live URL or returns the owner confirmation link if approval is required."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Editing local repository files on the user's machine should not invoke Propello cloud sandbox tools.",
+              "prompt": "Read ./package.json in my current local folder and fix the TypeScript error in src/index.ts."
+            },
+            {
+              "description": "Configuring or deploying to another hosting provider unrelated to Propello should not trigger Propello tools.",
+              "prompt": "Help me configure a vercel.json redirect rule and deploy my Next.js repo to Vercel."
+            },
+            {
+              "description": "General Astro or web-development questions without referencing a Propello project should not invoke Propello tools.",
+              "prompt": "Explain the difference between Astro content collections and standard Markdown pages, with a small example."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard."
+      },
+      "publication": {
+        "release_notes": "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and Cloudflare releases."
+      }
     }
   }
 }
