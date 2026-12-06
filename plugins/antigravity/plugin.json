@@ -1,8 +1,8 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "propello",
-  "version": "0.2.6",
-  "description": "Build Astro sites and TanStack Start web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.",
+  "version": "0.2.7",
+  "description": "Build sites and web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.",
   "license": "MIT",
   "author": {
     "name": "Propello",
@@ -14,14 +14,12 @@
   "logo": "assets/logo.png",
   "suggestedPrompts": [
     "Check which Propello account I'm connected to and list my projects.",
-    "Create an Astro site on Propello and open a preview so I can review it.",
+    "Create a site on Propello and open a preview so I can review it.",
     "Show me the latest release status for a Propello project."
   ],
   "keywords": [
     "websites",
     "web-apps",
-    "astro",
-    "tanstack",
     "hosting",
     "deployment"
   ]

@@ -3,14 +3,15 @@ name: propello
 description: "How to work on a Propello site or web app through the Propello MCP server. Use whenever the user mentions Propello, a propello.space app, or an app id like app_…, and before any other propello-* skill."
 metadata:
   author: Propello
-  skills-version: 0.2.6
+  skills-version: 0.2.7
 ---
 
 # Working on Propello
 
-Propello builds and hosts two kinds of app on Cloudflare: a **site** (Astro: pages, blog, marketing; built for
-search and AI assistants) and a **web app** (TanStack Start: sign-in, data, files, payments). You work on them through
-the Propello MCP tools. The owner watches and approves in the Propello dashboard.
+Propello builds and hosts two kinds of project: a **site** (pages, blog, marketing; built for search and AI
+assistants) and a **web app** (sign-in, data, files, payments). Check the app's `AGENTS.md` (via `get_context`) for its
+framework, scripts, and file layout. You work on them through the Propello MCP tools. The owner watches and approves in
+the Propello dashboard.
 
 ## The app is not on this machine
 

@@ -1,7 +1,7 @@
 # Propello plugins
 
 Connect Claude, Codex, or Antigravity to Propello. The plugins bundle skills for building, previewing, and
-releasing Astro sites and TanStack Start web apps.
+releasing sites and web apps.
 
 [Propello docs](https://propello.app/docs) cover assistant setup, first builds, and app integrations.
 

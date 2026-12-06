@@ -1,6 +1,6 @@
 # Propello
 
-Build Astro sites and TanStack Start web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.
+Build sites and web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.
 
 ## Connect your account
 
@@ -8,7 +8,7 @@ Run `agy plugin install https://github.com/propelloapp/plugins/plugins/antigravi
 
 ## What you can do
 
-- List your projects or create an Astro site or a TanStack Start web app.
+- List your projects or create a site or a web app.
 - Read and edit project files, run commands in the Propello sandbox, and review changes through a private preview link.
 - Run release checks, publish a deployment, or roll back to an earlier release. When a release requires owner approval, Propello provides a browser confirmation link.
 

@@ -7,9 +7,10 @@ metadata:
 
 # Data and migrations on Propello
 
-Each app has its own D1 database through Drizzle (`src/db/schema.ts`, migrations in `migrations/`). A release applies
-pending migrations through its `d1.migrate` step, after a bookmark, and asks the owner to confirm breaking ones.
-In preview, `pnpm dev` applies them to the local database.
+Each app gets its own SQLite-compatible database (configured via the `d1` integration) accessed through Drizzle
+(`src/db/schema.ts`, migrations in `migrations/`). A release applies pending migrations through its `d1.migrate` step,
+after a bookmark, and asks the owner to confirm breaking ones. In preview, `pnpm dev` applies them to the local
+SQLite database.
 
 ## The rules
 

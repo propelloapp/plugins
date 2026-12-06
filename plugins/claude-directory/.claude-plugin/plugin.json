@@ -1,7 +1,7 @@
 {
   "name": "propello",
-  "version": "0.2.6",
-  "description": "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.",
+  "version": "0.2.7",
+  "description": "Build, preview, and publish sites and web apps on Propello.",
   "license": "MIT",
   "author": {
     "name": "Propello",
@@ -18,8 +18,6 @@
   "keywords": [
     "websites",
     "web-apps",
-    "astro",
-    "tanstack",
     "hosting",
     "deployment"
   ]

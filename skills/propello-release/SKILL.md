@@ -36,10 +36,10 @@ any change to the list on the next release).
 - `use`: a Propello primitive on this app's resources: `d1.migrate` (`with: { binding }`), `deploy.candidate`,
   `smoke` (`with: { paths }`, up to 10 routes that must answer), `switch` (makes the candidate live). Keep
   `deploy.candidate` → (optional `job` steps) → `smoke` → `switch` last.
-- `job`: Propello sends a `POST` to a route under `/__propello/jobs/` on the candidate Worker (placed between
+- `job`: Propello sends a `POST` to a route under `/__propello/jobs/` on the candidate deployment (placed between
   `deploy.candidate` and `smoke`). Rules:
   - finish within 30 s on production-size data (assume 100× the preview's);
-  - compare the `Authorization` header's Bearer token to the Worker's `JOBS_SECRET` binding in constant time and answer 404 otherwise;
+  - compare the `Authorization` header's Bearer token to the runtime `JOBS_SECRET` binding in constant time and answer 404 otherwise;
   - be safe to run twice, and work in bounded batches (`LIMIT`); a backfill that won't fit runs again next release.
 
 At most 20 steps; a release takes at most 30 minutes. Full primitive list, limits, and `propello.json` structure: `references/platform-reference.md` and `references/propello-json.md`.

@@ -22,7 +22,7 @@ Propello also validates ordering and relationships between entries when it reads
 - `job` calls a private route on the release candidate.
 - `use` runs a [platform primitive](/docs/reference/platform#release-primitives-use).
 
-## Example from the Astro starter
+## Example from the site starter
 
 ```json
 {

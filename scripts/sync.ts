@@ -24,12 +24,12 @@ const check = process.argv.includes("--check");
 const VERSION = readFileSync(join(root, "VERSION"), "utf8").trim();
 const MCP_URL = "https://app.propello.app/mcp";
 const PLUGIN_HEADER = { "X-Propello-Plugin": VERSION };
-const DESCRIPTION = "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.";
+const DESCRIPTION = "Build, preview, and publish sites and web apps on Propello.";
 const ANTIGRAVITY_SKILL_BODY_LIMIT = 24_000;
 const PRIVACY_POLICY_URL = "https://propello.app/privacy";
 const TERMS_OF_SERVICE_URL = "https://propello.app/terms";
 const SUPPORT_URL = "https://propello.app/about#contact";
-const KEYWORDS = ["websites", "web-apps", "astro", "tanstack", "hosting", "deployment"];
+const KEYWORDS = ["websites", "web-apps", "hosting", "deployment"];
 const PREFACE_HEADER =
   "> **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.";
 const GENERATED_REFS: Record<string, string[]> = {
@@ -381,7 +381,7 @@ Then open \`/mcp\` to connect Propello.
 
 This plugin connects to the published Propello MCP server at \`${MCP_URL}\`:
 
-- **Build and edit projects:** List your projects, create a new Astro site or TanStack Start web app, inspect project context, and read or edit workspace files.
+- **Build and edit projects:** List your projects, create a new site or web app, inspect project context, and read or edit workspace files.
 - **Preview changes:** Open a private development preview link, take screenshots, and check changes before publishing.
 - **Publish and roll back:** Commit changes, run pre-launch checks, publish a live release, or roll back to an earlier release.
 - **Manage custom domains:** Search availability, link a domain you already own, verify DNS, or open a checkout link to register a domain.
@@ -403,14 +403,14 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
     displayName: "Propello",
     shortDescription: "Build & host sites & web apps",
     longDescription:
-      "Build, preview, check, publish, and roll back Astro sites and TanStack Start web apps hosted on Cloudflare through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
+      "Build, preview, check, publish, and roll back sites and web apps through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
     developerName: "Propello",
     category: "Developer Tools",
     capabilities: [
-      "Create and edit Astro sites and TanStack Start web apps",
+      "Create and edit sites and web apps",
       "Preview changes with private access links and screenshots",
       "Run sandbox checks, tests, and Git commits",
-      "Publish and roll back live Cloudflare deployments",
+      "Publish and roll back live deployments",
     ],
     websiteURL: "https://propello.app",
     supportURL: SUPPORT_URL,
@@ -418,7 +418,7 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
     termsOfServiceURL: TERMS_OF_SERVICE_URL,
     defaultPrompt: [
       "Check which Propello account I'm connected to and list my projects.",
-      "Create an Astro site on Propello and open a preview so I can review it.",
+      "Create a site on Propello and open a preview so I can review it.",
       "Show me the latest release status for a Propello project.",
     ],
     brandColor: "#D93D0E",
@@ -473,8 +473,8 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
               prompt: "Help me configure a vercel.json redirect rule and deploy my Next.js repo to Vercel.",
             },
             {
-              description: "General Astro or web-development questions without referencing a Propello project should not invoke Propello tools.",
-              prompt: "Explain the difference between Astro content collections and standard Markdown pages, with a small example.",
+              description: "General web-development questions without referencing a Propello project should not invoke Propello tools.",
+              prompt: "Explain the difference between static site generation and server-side rendering, with a small example.",
             },
           ],
         },
@@ -482,7 +482,7 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
         commerce_description: "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard.",
       },
       publication: {
-        release_notes: "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and Cloudflare releases.",
+        release_notes: "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and live releases.",
       },
     },
   },
@@ -505,7 +505,7 @@ put(".agents/plugins/marketplace.json", json({
 
 // Antigravity
 const antigravityDescription =
-  "Build Astro sites and TanStack Start web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.";
+  "Build sites and web apps in Antigravity. Preview your changes, publish releases, and roll back deployments with Propello.";
 put("plugins/antigravity/plugin.json", json({
   $schema: "https://antigravity.google/schemas/v1/plugin.json",
   ...meta,
@@ -514,7 +514,7 @@ put("plugins/antigravity/plugin.json", json({
   logo: "assets/logo.png",
   suggestedPrompts: [
     "Check which Propello account I'm connected to and list my projects.",
-    "Create an Astro site on Propello and open a preview so I can review it.",
+    "Create a site on Propello and open a preview so I can review it.",
     "Show me the latest release status for a Propello project.",
   ],
   keywords: KEYWORDS,
@@ -531,7 +531,7 @@ Run \`agy plugin install https://github.com/propelloapp/plugins/plugins/antigrav
 
 ## What you can do
 
-- List your projects or create an Astro site or a TanStack Start web app.
+- List your projects or create a site or a web app.
 - Read and edit project files, run commands in the Propello sandbox, and review changes through a private preview link.
 - Run release checks, publish a deployment, or roll back to an earlier release. When a release requires owner approval, Propello provides a browser confirmation link.
 

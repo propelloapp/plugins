@@ -1,15 +1,15 @@
 ---
 name: propello-site
-description: Build a Propello site (Astro) from the brief to a finished, findable site. Use when the app's kind is "site", or when working on its copy, design, pages, blog, SEO or GEO.
+description: Build a Propello site from the brief to a finished, findable site. Use when the app's kind is "site", or when working on its copy, design, pages, blog, SEO or GEO.
 metadata:
   author: Propello
 ---
 
 # A site on Propello
 
-A site starts as a copy of Propello's Astro sample: a coming-soon page with the owner's brief. It's a standard Astro
-project on Cloudflare (`cloudflare.config.ts`, `cf dev`, `cf build`) with no Propello code in it; the app's AGENTS.md
-describes its files. Read `propello` first.
+A site starts as a copy of Propello's site starter: a coming-soon page with the owner's brief, with no Propello SDK
+code in it. Read the app's `AGENTS.md` (from `get_context`) for its framework, scripts, and file layout. Read
+`propello` first.
 
 ## Order of work
 
@@ -21,8 +21,8 @@ describes its files. Read `propello` first.
 3. **The look.** The tokens in `src/styles/global.css` (colors, type, radius) drive every page through Tailwind;
    change them before touching pages. Shared pieces are in `src/layouts/` and `src/components/`. Load
    `frontend-design`. Review visible changes in the final verification pass from `propello`.
-4. **Pages and content.** New pages in `src/pages/`. A blog or portfolio is an Astro content collection
-   (`src/content/<name>/`, schema in `src/content.config.ts`); `@astrojs/mdx` and `@astrojs/rss` are installed.
+4. **Pages and content.** New pages go in `src/pages/`. A blog or portfolio uses content collections
+   (`src/content/<name>/`, schema in `src/content.config.ts`); MDX and RSS are installed.
 5. **Findable.** Each page passes `title` and `description` to the layout. Sitemap, `robots.txt`, and home-page
    Organization JSON-LD are built in; add page-specific JSON-LD, `llms.txt`, and Markdown copies when the checks ask.
    Load `seo-audit`, `ai-seo` and `schema`.
@@ -32,7 +32,7 @@ describes its files. Read `propello` first.
 
 ## Forms and data
 
-A site is static until it needs more. A contact form or signup list needs a D1 database (and usually Turnstile and a
+A site is static until it needs more. A contact form or signup list needs a SQLite database (and usually Turnstile and a
 rate limit): see `propello-integrations`. Until then, an email link is enough.
 
 ## Going live

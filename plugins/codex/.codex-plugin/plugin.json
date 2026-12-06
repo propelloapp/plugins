@@ -1,7 +1,7 @@
 {
   "name": "propello",
-  "version": "0.2.6",
-  "description": "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.",
+  "version": "0.2.7",
+  "description": "Build, preview, and publish sites and web apps on Propello.",
   "license": "MIT",
   "author": {
     "name": "Propello",
@@ -12,8 +12,6 @@
   "keywords": [
     "websites",
     "web-apps",
-    "astro",
-    "tanstack",
     "hosting",
     "deployment"
   ],
@@ -22,14 +20,14 @@
   "interface": {
     "displayName": "Propello",
     "shortDescription": "Build & host sites & web apps",
-    "longDescription": "Build, preview, check, publish, and roll back Astro sites and TanStack Start web apps hosted on Cloudflare through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
+    "longDescription": "Build, preview, check, publish, and roll back sites and web apps through your connected Propello account. Edit files in a remote cloud sandbox, run commands and checks, open private preview links, push Git commits, manage preview environment variables, and publish releases live.",
     "developerName": "Propello",
     "category": "Developer Tools",
     "capabilities": [
-      "Create and edit Astro sites and TanStack Start web apps",
+      "Create and edit sites and web apps",
       "Preview changes with private access links and screenshots",
       "Run sandbox checks, tests, and Git commits",
-      "Publish and roll back live Cloudflare deployments"
+      "Publish and roll back live deployments"
     ],
     "websiteURL": "https://propello.app",
     "supportURL": "https://propello.app/about#contact",
@@ -37,7 +35,7 @@
     "termsOfServiceURL": "https://propello.app/terms",
     "defaultPrompt": [
       "Check which Propello account I'm connected to and list my projects.",
-      "Create an Astro site on Propello and open a preview so I can review it.",
+      "Create a site on Propello and open a preview so I can review it.",
       "Show me the latest release status for a Propello project."
     ],
     "brandColor": "#D93D0E",
@@ -92,8 +90,8 @@
               "prompt": "Help me configure a vercel.json redirect rule and deploy my Next.js repo to Vercel."
             },
             {
-              "description": "General Astro or web-development questions without referencing a Propello project should not invoke Propello tools.",
-              "prompt": "Explain the difference between Astro content collections and standard Markdown pages, with a small example."
+              "description": "General web-development questions without referencing a Propello project should not invoke Propello tools.",
+              "prompt": "Explain the difference between static site generation and server-side rendering, with a small example."
             }
           ]
         },
@@ -101,7 +99,7 @@
         "commerce_description": "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard."
       },
       "publication": {
-        "release_notes": "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and Cloudflare releases."
+        "release_notes": "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and live releases."
       }
     }
   }

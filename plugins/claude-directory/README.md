@@ -1,6 +1,6 @@
 # Propello for Claude
 
-Build, preview, and publish Astro sites and TanStack Start web apps on Propello.
+Build, preview, and publish sites and web apps on Propello.
 
 ## Install
 
@@ -19,7 +19,7 @@ Then open `/mcp` to connect Propello.
 
 This plugin connects to the published Propello MCP server at `https://app.propello.app/mcp`:
 
-- **Build and edit projects:** List your projects, create a new Astro site or TanStack Start web app, inspect project context, and read or edit workspace files.
+- **Build and edit projects:** List your projects, create a new site or web app, inspect project context, and read or edit workspace files.
 - **Preview changes:** Open a private development preview link, take screenshots, and check changes before publishing.
 - **Publish and roll back:** Commit changes, run pre-launch checks, publish a live release, or roll back to an earlier release.
 - **Manage custom domains:** Search availability, link a domain you already own, verify DNS, or open a checkout link to register a domain.

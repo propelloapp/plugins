@@ -1617,7 +1617,7 @@
             "site",
             "app"
           ],
-          "description": "\"site\" (Astro: pages, blog, marketing) or \"app\" (TanStack Start: sign-in, data, files, payments)."
+          "description": "\"site\" (pages, blog, marketing) or \"app\" (sign-in, data, files, payments)."
         }
       },
       "required": [

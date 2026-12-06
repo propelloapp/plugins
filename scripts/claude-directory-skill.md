@@ -1,11 +1,11 @@
 ---
 name: propello
-description: Build, preview, publish, and manage Astro sites and TanStack Start web apps on Propello.
+description: Build, preview, publish, and manage sites and web apps on Propello.
 ---
 
 # Work on a Propello project
 
-Use `list_apps` to find the user's project, or `create_app` to start a new one (`site` for an Astro website, `app` for a TanStack Start web app). If more than one project matches, ask which one to work on.
+Use `list_apps` to find the user's project, or `create_app` to start a new one (`site` for a website, `app` for a web app). If more than one project matches, ask which one to work on.
 
 Call `get_context` with the app's `appId` before making changes. Changes happen in the project's remote Propello workspace, not on the local machine.
 

@@ -86,7 +86,7 @@ Create an app as a copy of the starter template. Returns immediately while its s
 
 **Arguments:**
 - `name` (`string`, required) — Display name for the app.
-- `kind` (`"site"` \| `"app"`, required) — "site" (Astro: pages, blog, marketing) or "app" (TanStack Start: sign-in, data, files, payments).
+- `kind` (`"site"` \| `"app"`, required) — "site" (pages, blog, marketing) or "app" (sign-in, data, files, payments).
 
 ## `read_file`
 

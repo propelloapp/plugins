@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "description": "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.",
+  "description": "Build, preview, and publish sites and web apps on Propello.",
   "owner": {
     "name": "Propello",
     "url": "https://propello.app"
@@ -9,8 +9,8 @@
     {
       "name": "propello",
       "source": "./plugins/claude-directory",
-      "description": "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.",
-      "version": "0.2.6"
+      "description": "Build, preview, and publish sites and web apps on Propello.",
+      "version": "0.2.7"
     }
   ]
 }

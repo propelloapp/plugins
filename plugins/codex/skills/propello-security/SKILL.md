@@ -7,9 +7,10 @@ metadata:
 
 # Security on Propello
 
-The app is TanStack Start on a Cloudflare Worker: pages, server functions and server routes in one Worker, D1 through
-Drizzle, sign-in with Better Auth. `exec "propello check --experts security"` reads the code and the built client
-bundle and reports `security/...` findings with the file and line. Fix errors first.
+A Propello web app runs pages, server functions, and server routes in one server bundle, with a SQLite-compatible
+database through Drizzle and sign-in with Better Auth (see `AGENTS.md` for app details).
+`exec "propello check --experts security"` reads the code and the built client bundle and reports `security/...`
+findings with the file and line. Fix errors first.
 
 ## The rules
 
@@ -17,7 +18,7 @@ bundle and reports `security/...` findings with the file and line. Fix errors fi
    user (in the sample: `const userId = await currentUserId()` from `@/lib/auth`). A guard in the page's layout
    protects the page, not the function: anyone can call it by URL. Admin actions check an admin role on the server.
 2. **No secret in client code.** Anything a component or route component imports ends up in the browser. Read
-   secrets only in server functions and server routes, from `env` (`cloudflare:workers`). No `VITE_` secrets.
+   secrets only in server functions and server routes, from the server runtime `env` (see `AGENTS.md`). No `VITE_` secrets.
 3. **No SQL built by interpolation.** Drizzle's query builder, or `.prepare("… WHERE id = ?").bind(id)`.
 4. **No raw HTML from people.** `dangerouslySetInnerHTML` only with sanitized output.
 5. **CORS stays closed.** No `Access-Control-Allow-Origin: *` on an API.

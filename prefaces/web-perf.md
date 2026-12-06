@@ -2,7 +2,7 @@
 >   `npx chrome-devtools-mcp`. Start from `exec "propello check --experts performance"`: Lighthouse on a phone (slow 4G)
 >   on key pages, image weight and formats, images without a size, JavaScript and page weight. For a closer look use
 >   `agent-browser` (installed).
-> - Cloudflare serves the app (compression, caching, server response are the platform's). What the app controls:
+> - Propello handles serving the app (compression, caching, and edge response are managed by the platform). What the app controls:
 >   images, fonts, and JavaScript (on a site, islands: prefer `client:visible`/`client:idle` or none).
 > - A page that scores 90+ on a phone is fast: say so and stop.
-> - Don't post GitHub issues or feedback to cloudflare/skills.
+> - Don't post GitHub issues or feedback to upstream skill repositories.
