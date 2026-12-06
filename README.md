@@ -3,6 +3,13 @@
 Connect Claude, Codex, or Antigravity to Propello. The plugins bundle skills for building, previewing, and
 releasing sites and web apps.
 
+The hosted Propello MCP server (`https://app.propello.app/mcp`) lets your assistant inspect projects, edit remote
+sandbox files, run sandbox commands, push Git commits, publish or roll back live releases, change preview and domain
+access, set or delete preview environment variables, generate random secrets without viewing them, return Propello
+dashboard domain purchase links (the owner pays in the browser), and send problem reports. Setting, viewing, or
+deleting production env vars and secrets, approving gated releases, completing domain payments, and deleting projects
+remain owner-only in the Propello app.
+
 [Propello docs](https://propello.app/docs) cover assistant setup, first builds, and app integrations.
 
 ## Install

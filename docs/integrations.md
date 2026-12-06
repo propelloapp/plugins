@@ -35,6 +35,6 @@ Add a Stripe checkout button for a $19/month Pro plan. Declare the Stripe keys a
 
 ## How Propello protects your secrets
 
-- **Live keys stay out of chat and code:** Your assistant can help configure test keys for preview, but it cannot read or set production keys. You enter live credentials yourself on the project’s **Secrets & keys** page in Propello.
+- **Live keys stay out of chat and code:** Your assistant can help configure test keys for preview or generate random signing secrets without ever viewing them, but it cannot view, set, or delete production keys. You manage live credentials yourself on the project’s **Secrets & keys** page in Propello.
 - **Preview and live stay isolated:** Propello blocks live provider keys from being pasted into preview and automatically generates separate random signing secrets for preview and production.
 - **No accidental broken launches:** If a required production key is missing, Propello pauses the launch and links you straight to the **Secrets & keys** page to add it.

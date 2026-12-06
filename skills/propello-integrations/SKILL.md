@@ -38,10 +38,12 @@ These are the owner's own accounts.
 2. **Preview:** a test/sandbox key only—never pass a production key of any provider to `set_env_var`. If the owner
    gives you a test key, `set_env_var { key, value }` (preview only). Otherwise ask them to add it at the Env page link
    from `get_context`.
-3. **Production:** always the owner, at the Env page link. Never ask for a live key in chat.
+3. **Production:** always the owner in the Propello app, at the Env page link. MCP cannot set, view, or delete
+   production secrets—never ask for a live key in chat.
 4. A random value you don't need to see (a webhook signing secret you generate, an admin password): call
    `generate_secret { key, target: "preview" }` and `generate_secret { key, target: "production" }` separately so
-   preview (`.dev.vars`) and production never share the same secret.
+   preview (`.dev.vars`) and production never share the same secret. MCP can generate secrets without viewing them,
+   and only the owner can view or delete production secrets in the Propello app.
 
 `list_env_vars` shows which are set where; `list_integrations` shows what's declared, created and bound.
 

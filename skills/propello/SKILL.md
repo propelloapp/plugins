@@ -3,7 +3,7 @@ name: propello
 description: How to work on a Propello site or web app through the Propello MCP server. Use whenever the user mentions Propello, a propello.space app, or an app id like app_…, and before any other propello-* skill.
 metadata:
   author: Propello
-  skills-version: 0.2.7
+  skills-version: 0.2.8
 ---
 
 # Working on Propello
@@ -28,7 +28,7 @@ it. Use these instead:
 | Save work | `git_commit` (commits and pushes), `git_push` (retry push). Only pushed commits can be released. |
 | Change what the platform provides | `configure_app` (propello.json: env, integrations, release steps). See `propello-integrations`. |
 | Ship | `release`, then poll `release_status`. See `propello-release`. |
-| Custom domains | `list_domains` (omit `domainId` to list, pass `domainId` for live DNS instructions), `search_domains`, `link_domain`, `verify_domain`, `connect_domain`, and `buy_domain` (returns a pre-filled purchase link—never collect address, phone, or payment details in chat). |
+| Custom domains | `list_domains` (omit `domainId` to list, pass `domainId` for live DNS instructions), `search_domains`, `link_domain`, `verify_domain`, `connect_domain`, and `get_domain_purchase_link` (returns a pre-filled Propello dashboard purchase link—never collect address, phone, or payment details in chat). |
 
 Don't clone the repo, install Propello tools locally, or write files on this machine for the app. Full MCP tool reference: [propello.app/docs/reference/mcp-tools](https://propello.app/docs/reference/mcp-tools).
 
@@ -47,7 +47,7 @@ Don't clone the repo, install Propello tools locally, or write files on this mac
 
 ## The owner
 
-Tell the owner what changed and why in plain words. Share a screenshot when it helps them review a visible change. Never ask them to paste a password, API key, token, street address, phone number, or card details into the chat. When giving a preview link, remind them it is for development and testing use only and not for sharing. Some actions are theirs alone, and the tools return a link instead of doing them: production secrets, buying a domain, confirming a release that needs it, removing an integration, deleting an app, restoring a database. Give them the link and say what they'll be asked; don't look for a way around it.
+Tell the owner what changed and why in plain words. Share a screenshot when it helps them review a visible change. Never ask them to paste a password, API key, token, street address, phone number, or card details into the chat. When giving a preview link, remind them it is for development and testing use only and not for sharing. Some actions are theirs alone in the Propello app, and the tools return a link instead of doing them: setting, viewing, or deleting production env vars and secrets, buying a domain, confirming a release that needs it, removing an integration, deleting an app, restoring a database. (You can still generate random secrets with `generate_secret` without viewing them.) Give them the link and say what they'll be asked; don't look for a way around it.
 
 ## Which skill next
 

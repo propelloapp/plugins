@@ -22,20 +22,20 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `rotate_preview_token` | `apps:write` | writes, destructive | Issue a new private preview URL (for development and testing use only) and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link. |
 | `screenshot` | `apps:write` | writes, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
 | `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
-| `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
-| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both without returning the value. Replaces any existing value for that target; the owner can view it on the Env page. |
-| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete an environment variable's value for preview, production, or both. Returns `deleted: false` if no value was set for that target. |
+| `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the owner must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
+| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the owner can view, set custom values for, or delete production secrets in the Propello app. |
+| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete a preview environment variable value. Production values cannot be deleted via MCP—the owner must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set. |
 | `release` | `apps:write` | writes, open-world | Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the owner its `confirmationUrl`. |
 | `release_status` | `apps:read` | read-only, idempotent | Inspect one release in full (with `releaseId`) including status, steps, migrations, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list compact summaries of the latest 50 releases. |
 | `rollback` | `apps:write` | writes, destructive, open-world | Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the owner can decide whether to restore data. |
 | `list_integrations` | `apps:read` | read-only, idempotent | List the app's platform integrations with their propello.json reasons, provisioning state, and whether the live release binds them, plus the Integrations page link. Removing an unbound resource is owner-only. |
 | `list_domains` | `apps:read` | read-only, idempotent | List the account's custom domains (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are owner-only on the Domains page. |
-| `search_domains` | `apps:read` | read-only, idempotent, open-world | Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `buy_domain` to generate a checkout link for an available domain. |
+| `search_domains` | `apps:read` | read-only, idempotent, open-world | Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `get_domain_purchase_link` to get a pre-filled Propello dashboard link for an available domain. |
 | `link_domain` | `apps:write` | writes, open-world | Link a domain the owner already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`. |
 | `verify_domain` | `apps:write` | writes, idempotent, open-world | Check a linked domain's ownership TXT record or DNS configuration immediately instead of waiting for the periodic sweep. Returns the updated domain status and any remaining DNS setup instructions. |
 | `connect_domain` | `apps:write` | writes, destructive, idempotent, open-world | Connect an existing domain on the account to a paid app (`appId`), or disconnect it (`appId: null`) so the app returns to its propello.space address. Changes live production routing when the domain is active. |
-| `buy_domain` | `apps:write` | read-only, idempotent, open-world | Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello link where the owner enters registrant contact details and pays via Stripe Checkout. Never collect personal address, phone, or payment details in chat. |
-| `report_problem` | `apps:read` | writes | Report a bug, abuse, or security issue with Propello or a hosted app. Optionally pass `appId` when the report concerns one of the signed-in account's apps. |
+| `get_domain_purchase_link` | `apps:write` | read-only, idempotent, open-world | Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello dashboard link where the owner reviews details and completes registration in the browser. Never collect personal address, phone, or payment details in chat. |
+| `report_problem` | `apps:read` | writes, open-world | Send a bug, abuse, or security report to Propello (notifies the Propello team by email). Optionally pass `appId` when the report concerns one of the signed-in account's apps. |
 
 ## `whoami`
 
@@ -247,7 +247,7 @@ List the app's environment variable names and whether preview and production val
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent
 
-Set a preview environment variable and restart the preview dev server. Production values are owner-only: targeting production returns the Env page link to give the owner. Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.
+Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the owner must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -260,7 +260,7 @@ Set a preview environment variable and restart the preview dev server. Productio
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive
 
-Generate and store a random URL-safe base64 secret for preview, production, or both without returning the value. Replaces any existing value for that target; the owner can view it on the Env page.
+Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the owner can view, set custom values for, or delete production secrets in the Propello app.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -273,12 +273,12 @@ Generate and store a random URL-safe base64 secret for preview, production, or b
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent
 
-Delete an environment variable's value for preview, production, or both. Returns `deleted: false` if no value was set for that target.
+Delete a preview environment variable value. Production values cannot be deleted via MCP—the owner must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name to delete.
-- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview", "production", or "both".
+- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview" deletes the preview value; "production" or "both" returns the Env page link for the owner.
 
 ## `release`
 
@@ -338,7 +338,7 @@ List the account's custom domains (omit `domainId`), or inspect one domain with 
 - **Scope:** `apps:read`
 - **Annotations:** read-only, idempotent, open-world
 
-Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `buy_domain` to generate a checkout link for an available domain.
+Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `get_domain_purchase_link` to get a pre-filled Propello dashboard link for an available domain.
 
 **Arguments:**
 - `query` (`string`, required) — Brand name or domain to search (e.g., "acme" or "acme.com").
@@ -375,23 +375,23 @@ Connect an existing domain on the account to a paid app (`appId`), or disconnect
 - `domainId` (`string`, required) — Id of a domain already on the account.
 - `appId` (`any`, required) — Paid app id to connect the domain to, or null to disconnect it.
 
-## `buy_domain`
+## `get_domain_purchase_link`
 
 - **Scope:** `apps:write`
 - **Annotations:** read-only, idempotent, open-world
 
-Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello link where the owner enters registrant contact details and pays via Stripe Checkout. Never collect personal address, phone, or payment details in chat.
+Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello dashboard link where the owner reviews details and completes registration in the browser. Never collect personal address, phone, or payment details in chat.
 
 **Arguments:**
-- `hostname` (`string`, required) — Exact available domain to buy (e.g., "acme.com").
+- `hostname` (`string`, required) — Exact available domain to look up (e.g., "acme.com").
 - `appId` (`string`, optional) — Optional paid app to connect the domain to once registered.
 
 ## `report_problem`
 
 - **Scope:** `apps:read`
-- **Annotations:** writes
+- **Annotations:** writes, open-world
 
-Report a bug, abuse, or security issue with Propello or a hosted app. Optionally pass `appId` when the report concerns one of the signed-in account's apps.
+Send a bug, abuse, or security report to Propello (notifies the Propello team by email). Optionally pass `appId` when the report concerns one of the signed-in account's apps.
 
 **Arguments:**
 - `kind` (`"phishing"` \| `"malware"` \| `"scam"` \| `"copyright"` \| `"privacy"` \| `"harassment"` \| `"spam"` \| `"security"` \| `"bug"` \| `"other"`, optional) — Report category (default: "bug").

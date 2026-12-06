@@ -339,8 +339,11 @@ const meta = { name: "propello", version: VERSION, description: DESCRIPTION, lic
 
 // Claude Code, Claude chat, and the public Claude directory install the same plugin backed by the published MCP server.
 const claude = "plugins/claude-directory";
+const claudeDescription =
+  `${DESCRIPTION} Connects to the Propello MCP server to edit files, run sandbox commands, push commits, publish or roll back live releases, change access (rotate preview tokens, set or delete preview env vars, generate random secrets without viewing them, connect or disconnect custom domains), return Propello domain purchase links (owner pays in browser), and send problem reports.`;
 const claudeMeta = {
   ...meta,
+  description: claudeDescription,
   displayName: "Propello",
   icon: "./icon.png",
   documentationUrl: meta.homepage,
@@ -362,7 +365,7 @@ put(`${claude}/.mcp.json`, json({ mcpServers: { propello: { type: "http", url: M
 put(`${claude}/skills/propello/SKILL.md`, readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8"));
 const claudeReadme = `# Propello for Claude
 
-${claudeMeta.description}
+${DESCRIPTION}
 
 ## Install
 
@@ -377,16 +380,22 @@ In Claude Code, run:
 
 Then open \`/mcp\` to connect Propello.
 
-## What you can do
+## What the Propello MCP server can do
 
-This plugin connects to the published Propello MCP server at \`${MCP_URL}\`:
+This plugin connects to the hosted Propello MCP server at \`${MCP_URL}\`. After you sign in with OAuth, Claude can use its tools to read your projects and perform actions that edit code, run sandbox commands, push commits, publish or roll back live releases, change access, delete preview environment variables, return domain purchase links, and send problem reports:
 
-- **Build and edit projects:** List your projects, create a new site or web app, inspect project context, and read or edit workspace files.
-- **Preview changes:** Open a private development preview link, take screenshots, and check changes before publishing.
-- **Publish and roll back:** Commit changes, run pre-launch checks, publish a live release, or roll back to an earlier release.
-- **Manage custom domains:** Search availability, link a domain you already own, verify DNS, or open a checkout link to register a domain.
+- **Inspect your account and projects (read-only):** View your signed-in account and limits (\`whoami\`), list or inspect projects (\`list_apps\`), inspect project context (\`get_context\`), read workspace files (\`read_file\`), read built-in Propello guides (\`get_skill\`), list integrations (\`list_integrations\`), list environment variable names without values (\`list_env_vars\`), check release status (\`release_status\`), list custom domains (\`list_domains\`), and search domain availability and yearly pricing (\`search_domains\`).
+- **Create, edit, and run commands in a remote sandbox:** Create new sites or web apps (\`create_app\`), create or edit text files (\`edit_file\`), restore a recent edit (\`undo_file_edit\`), replace sections of \`propello.json\` (\`configure_app\`), and run shell commands (\`exec\`) or stateful Node.js scripts (\`repl_eval\`) inside the app's isolated cloud sandbox, which can modify or delete workspace files (no production credentials are present in the sandbox).
+- **Preview and change preview access:** Open private preview URLs (\`get_preview_url\`), capture preview screenshots (\`screenshot\`), restart the preview dev server—optionally with a custom dev command (\`restart_preview\`), and change preview access by revoking older preview links and cookies and issuing a new access token (\`rotate_preview_token\`).
+- **Manage preview env vars and generate secrets:** Set or overwrite preview environment variables (\`set_env_var\`), delete preview environment variables (\`delete_env_var\`), and generate random secrets for preview, production, or both without ever viewing or returning the values (\`generate_secret\`; replaces any existing value for that target and syncs immediately). MCP cannot set, view, or delete production secrets or env vars—the owner must go to the Propello app to set, view, or delete them (targeting production with \`set_env_var\` or \`delete_env_var\` returns the Env page link).
+- **Commit and push code:** Stage, commit, and push workspace changes to \`main\` in your project's remote Git repository (\`git_commit\`, \`git_push\`).
+- **Publish and roll back live releases:** Start a release that builds, checks, provisions configured app resources, runs non-breaking database migrations, and **publishes** your site or web app live to the public web (\`release\`), or **roll back** by redeploying a previous release (\`rollback\`). Releases requiring owner approval pause and return a confirmation link for you to review and approve in the browser.
+- **Manage custom domains, live routing, and purchase links:** Link a domain you already own (\`link_domain\`), verify DNS or ownership TXT records—which can activate routing or trigger a live re-release when ready (\`verify_domain\`), change live production access and routing by connecting or disconnecting a custom domain on a paid app (\`connect_domain\`), and check domain availability and pricing to return a pre-filled Propello dashboard link (\`/domains?buy=…\`) where the owner reviews registrant details and pays in the browser (\`get_domain_purchase_link\`). The server never charges a payment method or collects personal address, phone, or payment details in chat.
+- **Send problem reports:** Send bug, abuse, or security reports to Propello, which notifies the Propello team by email (\`report_problem\`).
 
-Owner-only actions—such as production keys, release approvals, domain purchases, and deleting a project—stay in the Propello dashboard.
+## Data & scope
+
+Tool arguments, file edits, and sandbox commands are sent to \`${MCP_URL}\` under your authenticated Propello account. Setting, viewing, or deleting production environment variables and secrets, approving gated releases, completing domain registration payments and renewals, removing custom domains or unbound platform resources, restoring a database, and deleting an entire project remain owner-only actions in the Propello app.
 
 [Documentation](${meta.homepage}) · [Support](${SUPPORT_URL}) · [Privacy policy](${PRIVACY_POLICY_URL}) · [Terms of service](${TERMS_OF_SERVICE_URL})
 `;
@@ -543,7 +552,8 @@ put("plugins/antigravity/mcp_config.json", json({ mcpServers: { propello: { url:
 put("plugins/antigravity/rules/propello.md", `---\ntrigger: model_decision\ndescription: Work on a Propello site or web app through the Propello MCP server.\n---\n\n# Propello\n\n${readFileSync(join(root, "instructions.md"), "utf8").trim()}\n`);
 withSkills("plugins/antigravity", ANTIGRAVITY_SKILL_BODY_LIMIT);
 
-// Validate generated plugin READMEs against the current tool list so removed tools cannot slip in.
+// Validate generated plugin READMEs against the current tool list so removed tools cannot slip in
+// and every MCP tool stays documented in the Claude directory README.
 for (const readmePath of [`${claude}/README.md`, "plugins/antigravity/README.md"]) {
   const text = out.get(readmePath);
   if (typeof text !== "string") continue;
@@ -553,6 +563,14 @@ for (const readmePath of [`${claude}/README.md`, "plugins/antigravity/README.md"
       if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate)_/.test(w) && !TOOLS.has(w)) {
         errors.push(`${readmePath}: names \`${w}\`, which isn't a Propello tool`);
       }
+    }
+  }
+}
+const claudeReadmeOut = out.get(`${claude}/README.md`);
+if (typeof claudeReadmeOut === "string") {
+  for (const toolName of TOOLS) {
+    if (!claudeReadmeOut.includes(`\`${toolName}\``)) {
+      errors.push(`${claude}/README.md: missing documentation for MCP tool \`${toolName}\``);
     }
   }
 }

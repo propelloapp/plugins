@@ -30,7 +30,7 @@ export const TOOLS = new Set([
   "link_domain",
   "verify_domain",
   "connect_domain",
-  "buy_domain",
+  "get_domain_purchase_link",
   "report_problem"
 ]);
 
