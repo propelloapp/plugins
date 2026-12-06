@@ -4,7 +4,7 @@ Build Astro sites and TanStack Start web apps in Antigravity. Preview your chang
 
 ## Connect your account
 
-Install Propello from the Antigravity Marketplace or run `agy plugin install ./plugins/antigravity` from a checkout of the Propello plugins repository. In the Antigravity app, open **Customizations → Installed** and select Propello. In the CLI, open `/plugin`. Follow the sign-in prompt to authorize access to your Propello account, then ask Antigravity which account is connected.
+Run `agy plugin install https://github.com/propelloapp/plugins/plugins/antigravity`. In the Antigravity app, open **Customizations → Installed**, select Propello, and use **Accounts → Sign in**. In the CLI, open `/plugin`. Follow the sign-in prompt to authorize access to your Propello account, then ask Antigravity which account is connected.
 
 ## What you can do
 

@@ -23,7 +23,7 @@ Ask your assistant to flag any Lovable-specific features or scheduled tasks that
 ## 3. Test everything in preview
 
 1. Keep a backup of your code, database, and uploaded files before making changes.
-2. Add test credentials on your project’s **Env** page in [Propello](https://app.propello.app).
+2. Add test credentials on your project’s **Secrets & keys** page in [Propello](https://app.propello.app).
 3. Test every important flow in the private preview: pages, mobile layout, forms, sign-in, file uploads, and payments.
 4. Check how existing users will sign in after the move—switching auth providers can require users to sign in again or reset passwords.
 
@@ -31,7 +31,7 @@ Ask your assistant to flag any Lovable-specific features or scheduled tasks that
 
 When the preview looks right:
 
-1. Add your live credentials on the **Env** page and update any login callback URLs or Stripe webhook URLs to your new address.
+1. Add your live credentials on the **Secrets & keys** page and update any login callback URLs or Stripe webhook URLs to your new address.
 2. Launch the project on Propello and [connect your custom domain](/docs/build/domains).
 3. Keep your old deployment running until you verify the new live site works end to end.
 

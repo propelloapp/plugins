@@ -17,7 +17,7 @@ Install at user scope so Propello is available from any session.
 ```
 
 Open `/mcp` and sign in to the Propello server when prompted. This plugin connects to `https://app.propello.app/mcp`
-and includes the core Propello skill; the server provides additional skills through `get_skill`.
+and includes the core Propello workflow skill.
 
 You can also connect Claude Code to the MCP server directly without installing the plugin:
 
@@ -32,18 +32,16 @@ codex plugin marketplace add propelloapp/plugins
 codex plugin add propello@propello
 ```
 
-You can also install `propello` from `/plugins`. Sign in when prompted or run `codex mcp login propello`.
+You can also install `propello` from `/plugins`, or in the Codex desktop app from **Settings → Plugins → Add → Add a
+marketplace**. Sign in when prompted or run `codex mcp login propello`.
 
 **Antigravity**
 
-Copy the skill directories from `plugins/antigravity/skills/` into `~/.gemini/config/skills/` and add
-`https://app.propello.app/mcp` as a remote MCP server. This skill directory is shared by Antigravity App and CLI.
-
-To try the native plugin preview, install it from a checkout of this repository and open `/plugin` to sign in to Propello.
-
 ```
-agy plugin install ./plugins/antigravity
+agy plugin install https://github.com/propelloapp/plugins/plugins/antigravity
 ```
+
+Then open **Customizations → Installed → Propello → Accounts → Sign in** in the Antigravity app, or `/plugin` in the CLI.
 
 **claude.ai, ChatGPT, Cursor, VS Code and other MCP clients**: add `https://app.propello.app/mcp` as a connector.
 The server sends its own instructions and serves these skills through its `get_skill` tool.
@@ -99,12 +97,12 @@ claude plugin validate --profile directory --strict plugins/claude-directory
 agy plugin validate --strict plugins/antigravity
 ```
 
-The repository's `.claude-plugin/marketplace.json` lists the same `plugins/claude-directory` package that you submit
-to the public Claude directory. In the developer portal, submit `https://app.propello.app/mcp` as an MCP
-connector. Then submit `propelloapp/plugins` as a plugin bundle with `plugins/claude-directory` in the **Plugin path**
-field. Use the portal's Validate step for its additional checks. [Anthropic's submission guide](https://claude.com/docs/plugins/submit)
+The repository's `.claude-plugin/marketplace.json` lists the same `plugins/claude-directory` package submitted to the
+public Claude directory (backed by the published `https://app.propello.app/mcp` connector). In the developer portal,
+submit `propelloapp/plugins` with `plugins/claude-directory` in the **Plugin path** field, and use the portal's
+Validate step for its additional checks. [Anthropic's submission guide](https://claude.com/docs/plugins/submit)
 
 For a local install test, pass the absolute path to this checkout to `claude plugin marketplace add` or
 `codex plugin marketplace add`, then install `propello@propello`. From a directory without an app checkout, verify
 that the client discovers the bundled skills, signs in to the MCP server, and can call `whoami`.
-The full MCP server at `/mcp` offers `get_skill` when the plugin version header is absent or older than the server's bundle.
+The MCP server at `/mcp` offers `get_skill` when the plugin version header is absent or older than the server's bundle.

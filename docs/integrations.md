@@ -21,11 +21,11 @@ If you later stop using a database, file bucket, or spam widget, ask your assist
 
 ## Connect your own accounts
 
-For services billed through your own provider account, ask your assistant to wire them up, test with sandbox/test keys in preview, and enter your live keys on the **Env** page before launching:
+For services billed through your own provider account, ask your assistant to wire them up, test with sandbox/test keys in preview, and enter your live keys on the **Secrets & keys** page before launching:
 
 - **Stripe (payments & subscriptions):** Ask your assistant what you want to sell. Test checkout with Stripe sandbox keys and test price IDs in preview, then add live keys and register your live webhook URL in Stripe before launching. [Stripe keys](https://docs.stripe.com/keys) · [Webhooks](https://docs.stripe.com/webhooks)
-- **Resend (transactional email):** Verify your sending domain in Resend, test with a restricted key and test inbox in preview, then add your live `RESEND_API_KEY` on the **Env** page. [Resend API keys](https://resend.com/docs/api-reference/api-keys/create-api-key) · [Sending domains](https://resend.com/docs/dashboard/domains/introduction)
-- **Supabase (existing Postgres, auth, or storage):** Keep a Supabase project you already own. Use a separate test project or branch for preview, then add your live project URL and keys on the **Env** page and update your allowed auth callback URLs in Supabase. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+- **Resend (transactional email):** Verify your sending domain in Resend, test with a restricted key and test inbox in preview, then add your live `RESEND_API_KEY` on the **Secrets & keys** page. [Resend API keys](https://resend.com/docs/api-reference/api-keys/create-api-key) · [Sending domains](https://resend.com/docs/dashboard/domains/introduction)
+- **Supabase (existing Postgres, auth, or storage):** Keep a Supabase project you already own. Use a separate test project or branch for preview, then add your live project URL and keys on the **Secrets & keys** page and update your allowed auth callback URLs in Supabase. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 Example prompt to add Stripe:
 
@@ -35,6 +35,6 @@ Add a Stripe checkout button for a $19/month Pro plan. Declare the Stripe keys a
 
 ## How Propello protects your secrets
 
-- **Live keys stay out of chat and code:** Your assistant can help configure test keys for preview, but it cannot read or set production keys. You enter live credentials yourself on the project’s **Env** page in Propello.
+- **Live keys stay out of chat and code:** Your assistant can help configure test keys for preview, but it cannot read or set production keys. You enter live credentials yourself on the project’s **Secrets & keys** page in Propello.
 - **Preview and live stay isolated:** Propello blocks live provider keys from being pasted into preview and automatically generates separate random signing secrets for preview and production.
-- **No accidental broken launches:** If a required production key is missing, Propello pauses the launch and links you straight to the **Env** page to add it.
+- **No accidental broken launches:** If a required production key is missing, Propello pauses the launch and links you straight to the **Secrets & keys** page to add it.

@@ -129,7 +129,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, preview URL, relevant skills, and next step. Read fresh from the working copy on each call.",
+    "description": "Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, private preview URL (dev-only, not for sharing), relevant skills, and next step. Read fresh from the working copy on each call.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -480,6 +480,11 @@
                             "type": "string",
                             "maxLength": 240,
                             "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                          },
+                          "timeoutSeconds": {
+                            "type": "integer",
+                            "minimum": 30,
+                            "maximum": 600
                           }
                         },
                         "required": [
@@ -771,9 +776,8 @@
                   "pattern": "^[0-9a-f]{7,40}$"
                 },
                 "at": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
                 },
                 "confirmationUrl": {
                   "type": "string",
@@ -1136,17 +1140,25 @@
     "name": "list_apps",
     "scope": "apps:read",
     "annotations": {
-      "title": "List apps",
+      "title": "List or inspect apps",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the apps owned by the signed-in account with their kind, status, preview URL, and public address.",
+    "description": "List the apps owned by the signed-in account (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "properties": {},
+      "properties": {
+        "appId": {
+          "description": "App id to inspect. Omit to list all apps.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
       "additionalProperties": false
     },
     "outputSchema": {
@@ -1205,9 +1217,8 @@
               "lastActiveAt": {
                 "anyOf": [
                   {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "type": "string",
+                    "description": "ISO 8601 UTC timestamp."
                   },
                   {
                     "type": "null"
@@ -1224,6 +1235,17 @@
                 "type": [
                   "string",
                   "null"
+                ]
+              },
+              "nextSlugChangeAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 UTC timestamp."
+                  },
+                  {
+                    "type": "null"
+                  }
                 ]
               },
               "siteUrl": {
@@ -1303,9 +1325,8 @@
                         ]
                       },
                       "paidThrough": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
+                        "type": "string",
+                        "description": "ISO 8601 UTC timestamp."
                       }
                     },
                     "required": [
@@ -1322,9 +1343,8 @@
               "suspendedAt": {
                 "anyOf": [
                   {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "type": "string",
+                    "description": "ISO 8601 UTC timestamp."
                   },
                   {
                     "type": "null"
@@ -1356,11 +1376,217 @@
             ],
             "additionalProperties": false
           }
+        },
+        "app": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "site",
+                "app"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "provisioning",
+                "running",
+                "sleeping",
+                "deleting",
+                "error"
+              ]
+            },
+            "port": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sandboxId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "lastActiveAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propelloVersion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "slug": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nextSlugChangeAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "siteUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previewUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hostname",
+                    "active"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plan": {
+              "type": "string",
+              "enum": [
+                "free",
+                "launch",
+                "launch_pro"
+              ]
+            },
+            "billing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "renewsAs": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "launch",
+                            "launch_pro"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "paidThrough": {
+                      "type": "string",
+                      "description": "ISO 8601 UTC timestamp."
+                    }
+                  },
+                  "required": [
+                    "renewsAs",
+                    "paidThrough"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspendedReason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "status",
+            "port",
+            "sandboxId",
+            "lastActiveAt",
+            "propelloVersion",
+            "slug",
+            "siteUrl",
+            "previewUrl",
+            "domain",
+            "plan",
+            "billing"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": [
-        "apps"
-      ],
       "additionalProperties": false
     }
   },
@@ -1374,7 +1600,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `get_app` until status is \"running\", then call `get_context`.",
+    "description": "Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `list_apps` with `appId` until status is \"running\", then call `get_context`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1454,9 +1680,8 @@
             "lastActiveAt": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
                 },
                 {
                   "type": "null"
@@ -1473,6 +1698,17 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "nextSlugChangeAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "siteUrl": {
@@ -1552,9 +1788,8 @@
                       ]
                     },
                     "paidThrough": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "type": "string",
+                      "description": "ISO 8601 UTC timestamp."
                     }
                   },
                   "required": [
@@ -1571,248 +1806,8 @@
             "suspendedAt": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "suspendedReason": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "name",
-            "kind",
-            "status",
-            "port",
-            "sandboxId",
-            "lastActiveAt",
-            "propelloVersion",
-            "slug",
-            "siteUrl",
-            "previewUrl",
-            "domain",
-            "plan",
-            "billing"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "app"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_app",
-    "scope": "apps:read",
-    "annotations": {
-      "title": "Get app",
-      "readOnlyHint": true,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    },
-    "description": "Get one app by id, including its status, preview URL, public address, custom domain, and plan.",
-    "inputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "appId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        }
-      },
-      "required": [
-        "appId"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "app": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^[a-z0-9][a-z0-9_-]*$"
-            },
-            "name": {
-              "type": "string"
-            },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "site",
-                "app"
-              ]
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "provisioning",
-                "running",
-                "sleeping",
-                "deleting",
-                "error"
-              ]
-            },
-            "port": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "sandboxId": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^[a-z0-9][a-z0-9_-]*$"
-            },
-            "lastActiveAt": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "propelloVersion": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "slug": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "siteUrl": {
-              "anyOf": [
-                {
                   "type": "string",
-                  "format": "uri"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "previewUrl": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uri"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "domain": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "hostname": {
-                      "type": "string"
-                    },
-                    "active": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "hostname",
-                    "active"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "plan": {
-              "type": "string",
-              "enum": [
-                "free",
-                "launch",
-                "launch_pro"
-              ]
-            },
-            "billing": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "renewsAs": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "launch",
-                            "launch_pro"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "paidThrough": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "renewsAs",
-                    "paidThrough"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "suspendedAt": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "description": "ISO 8601 UTC timestamp."
                 },
                 {
                   "type": "null"
@@ -1855,13 +1850,13 @@
     "name": "read_file",
     "scope": "apps:write",
     "annotations": {
-      "title": "Read file",
+      "title": "Read file or list directory",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Read numbered lines from a UTF-8 text file inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEndings` to recover each line's original ending. Use `offset` and `limit` for large files.",
+    "description": "Read numbered lines from a UTF-8 text file, or list entries in a directory (omit `path` or pass `\".\"` for the repo root) inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `\"mixed\"`). Use `offset` and `limit` for large files or directories.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1873,26 +1868,25 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*$"
         },
         "path": {
+          "description": "File or directory path relative to the app repo root (default: \".\").",
           "type": "string",
-          "minLength": 1,
-          "description": "File path relative to the app repo root."
+          "minLength": 1
         },
         "offset": {
-          "description": "1-based starting line number (default: 1).",
+          "description": "1-based starting line or entry number (default: 1).",
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
         },
         "limit": {
-          "description": "Maximum number of lines to return (default: 200, max: 2000).",
+          "description": "Maximum number of lines or entries to return (default: 200, max: 2000).",
           "type": "integer",
           "minimum": 1,
           "maximum": 2000
         }
       },
       "required": [
-        "appId",
-        "path"
+        "appId"
       ],
       "additionalProperties": false
     },
@@ -1905,18 +1899,6 @@
         },
         "content": {
           "type": "string"
-        },
-        "lineEndings": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "\n",
-              "\r\n",
-              ""
-            ]
-          },
-          "description": "Original ending of each returned line. An empty string means no newline."
         },
         "startLine": {
           "type": "integer",
@@ -1935,16 +1917,66 @@
         },
         "truncated": {
           "type": "boolean"
+        },
+        "lineEnding": {
+          "type": "string",
+          "enum": [
+            "\n",
+            "\r\n",
+            "mixed",
+            "none"
+          ],
+          "description": "Line ending style for the returned lines: \"\\n\" (LF), \"\\r\\n\" (CRLF), \"mixed\", or \"none\"."
+        },
+        "lineEndings": {
+          "description": "Per-line endings; included only when `lineEnding` is \"mixed\".",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "\n",
+              "\r\n",
+              ""
+            ]
+          }
+        },
+        "entries": {
+          "description": "Present when `path` is a directory: sorted entries (directories first, then files) for the returned slice.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "dir"
+                ]
+              },
+              "size": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "size"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "path",
         "content",
-        "lineEndings",
         "startLine",
         "endLine",
         "totalLines",
-        "truncated"
+        "truncated",
+        "lineEnding"
       ],
       "additionalProperties": false
     }
@@ -2622,6 +2654,11 @@
                     "type": "string",
                     "maxLength": 240,
                     "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                  },
+                  "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 600
                   }
                 },
                 "required": [
@@ -3072,6 +3109,11 @@
                         "type": "string",
                         "maxLength": 240,
                         "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+                      },
+                      "timeoutSeconds": {
+                        "type": "integer",
+                        "minimum": 30,
+                        "maximum": 600
                       }
                     },
                     "required": [
@@ -3308,7 +3350,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Get the app's private preview URL and status. Starts a stopped development server. Poll while starting if you need the preview. If it crashes, fix the cause and use `restart_preview`.",
+    "description": "Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview and uses workspace hours (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3351,13 +3393,17 @@
             "string",
             "null"
           ]
+        },
+        "note": {
+          "type": "string"
         }
       },
       "required": [
         "url",
         "status",
         "port",
-        "error"
+        "error",
+        "note"
       ],
       "additionalProperties": false
     }
@@ -3420,13 +3466,17 @@
             "string",
             "null"
           ]
+        },
+        "note": {
+          "type": "string"
         }
       },
       "required": [
         "url",
         "status",
         "port",
-        "error"
+        "error",
+        "note"
       ],
       "additionalProperties": false
     }
@@ -3441,7 +3491,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Issue a new private preview URL and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link.",
+    "description": "Issue a new private preview URL (for development and testing use only) and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3465,10 +3515,14 @@
         "url": {
           "type": "string",
           "format": "uri"
+        },
+        "note": {
+          "type": "string"
         }
       },
       "required": [
-        "url"
+        "url",
+        "note"
       ],
       "additionalProperties": false
     }
@@ -3619,9 +3673,8 @@
                       "updatedAt": {
                         "anyOf": [
                           {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                            "type": "string",
+                            "description": "ISO 8601 UTC timestamp."
                           },
                           {
                             "type": "null"
@@ -3651,9 +3704,8 @@
                       "updatedAt": {
                         "anyOf": [
                           {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                            "type": "string",
+                            "description": "ISO 8601 UTC timestamp."
                           },
                           {
                             "type": "null"
@@ -3746,9 +3798,8 @@
           "type": "string"
         },
         "updatedAt": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
+          "type": "string",
+          "description": "ISO 8601 UTC timestamp."
         },
         "target": {
           "type": "string",
@@ -3830,9 +3881,8 @@
           "type": "string"
         },
         "updatedAt": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
+          "type": "string",
+          "description": "ISO 8601 UTC timestamp."
         },
         "length": {
           "type": "integer",
@@ -3987,7 +4037,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Inspect one release (with `releaseId`) including status, plan, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list the latest 50 releases.",
+    "description": "Inspect one release in full (with `releaseId`) including status, steps, migrations, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list compact summaries of the latest 50 releases.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3999,7 +4049,7 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*$"
         },
         "releaseId": {
-          "description": "Release id to inspect. Omit to list the latest 50 releases newest-first.",
+          "description": "Release id to inspect in full. Omit to list compact summaries of the latest 50 releases newest-first.",
           "type": "string"
         }
       },
@@ -4157,9 +4207,8 @@
                   "startedAt": {
                     "anyOf": [
                       {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
+                        "type": "string",
+                        "description": "ISO 8601 UTC timestamp."
                       },
                       {
                         "type": "null"
@@ -4169,9 +4218,8 @@
                   "finishedAt": {
                     "anyOf": [
                       {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
+                        "type": "string",
+                        "description": "ISO 8601 UTC timestamp."
                       },
                       {
                         "type": "null"
@@ -4454,9 +4502,8 @@
             "bookmarkAt": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
                 },
                 {
                   "type": "null"
@@ -4476,16 +4523,14 @@
               ]
             },
             "createdAt": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "type": "string",
+              "description": "ISO 8601 UTC timestamp."
             },
             "finishedAt": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
                 },
                 {
                   "type": "null"
@@ -4615,14 +4660,12 @@
                       ]
                     },
                     "since": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "type": "string",
+                      "description": "ISO 8601 UTC timestamp."
                     },
                     "expiresAt": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "type": "string",
+                      "description": "ISO 8601 UTC timestamp."
                     },
                     "lost": {
                       "type": "object",
@@ -4696,12 +4739,6 @@
               "id": {
                 "type": "string"
               },
-              "appId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 64,
-                "pattern": "^[a-z0-9][a-z0-9_-]*$"
-              },
               "kind": {
                 "type": "string",
                 "enum": [
@@ -4735,172 +4772,20 @@
                   "null"
                 ]
               },
-              "mode": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "code",
-                      "restore"
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "migrations": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "hash": {
-                      "type": "string"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "additive",
-                        "breaking"
-                      ]
-                    },
-                    "reasons": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "applied": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "hash",
-                    "kind",
-                    "reasons",
-                    "applied"
-                  ],
-                  "additionalProperties": false
-                }
-              },
               "breaking": {
                 "type": "boolean"
               },
-              "confirmed": {
-                "type": "boolean"
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
-              "blockers": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "build_failed",
-                        "missing_env",
-                        "edited_migration",
-                        "cascade_delete"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "steps": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "startedAt": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "finishedAt": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "outcome": {
-                      "type": "string",
-                      "enum": [
-                        "pending",
-                        "running",
-                        "succeeded",
-                        "failed"
-                      ]
-                    },
-                    "output": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "type",
-                    "reason",
-                    "startedAt",
-                    "finishedAt",
-                    "outcome",
-                    "output"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "confirmationReasons": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "warnings": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "requiredEnv": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "report": {
                 "anyOf": [
@@ -5129,41 +5014,15 @@
                   }
                 ]
               },
-              "bookmarkAt": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "error": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "url": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
               "createdAt": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "type": "string",
+                "description": "ISO 8601 UTC timestamp."
               },
               "finishedAt": {
                 "anyOf": [
                   {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "type": "string",
+                    "description": "ISO 8601 UTC timestamp."
                   },
                   {
                     "type": "null"
@@ -5173,24 +5032,14 @@
             },
             "required": [
               "id",
-              "appId",
               "kind",
               "status",
               "commitSha",
               "rollbackOf",
-              "mode",
-              "migrations",
               "breaking",
-              "confirmed",
-              "blockers",
-              "steps",
-              "confirmationReasons",
-              "warnings",
-              "requiredEnv",
-              "report",
-              "bookmarkAt",
               "error",
               "url",
+              "report",
               "createdAt",
               "finishedAt"
             ],
@@ -5358,6 +5207,1734 @@
       "required": [
         "integrations",
         "integrationsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_domains",
+    "scope": "apps:read",
+    "annotations": {
+      "title": "List or inspect domains",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "description": "List the account's custom domains (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are owner-only on the Domains page.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domainId": {
+          "description": "Domain id to inspect with live DNS setup instructions. Omit to list all domains.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "hostname": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "purchased",
+                  "linked"
+                ]
+              },
+              "appId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "appName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "registration": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "awaiting_payment",
+                      "registering",
+                      "registered",
+                      "failed"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "connection": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "pending",
+                  "active",
+                  "failed"
+                ]
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "ownershipRecord": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "ttl": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "monitorMessage": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dnsRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "expiresAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 UTC timestamp."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "autoRenew": {
+                "type": "boolean"
+              },
+              "priceCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "description": "ISO 8601 UTC timestamp."
+              }
+            },
+            "required": [
+              "id",
+              "hostname",
+              "source",
+              "appId",
+              "appName",
+              "registration",
+              "connection",
+              "verified",
+              "ownershipRecord",
+              "monitorMessage",
+              "dnsRecords",
+              "expiresAt",
+              "autoRenew",
+              "priceCents",
+              "error",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "domain": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hostname": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "purchased",
+                "linked"
+              ]
+            },
+            "appId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "appName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registration": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_payment",
+                    "registering",
+                    "registered",
+                    "failed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connection": {
+              "type": "string",
+              "enum": [
+                "none",
+                "pending",
+                "active",
+                "failed"
+              ]
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "ownershipRecord": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "monitorMessage": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dnsRecords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "ttl": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "expiresAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "autoRenew": {
+              "type": "boolean"
+            },
+            "priceCents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601 UTC timestamp."
+            }
+          },
+          "required": [
+            "id",
+            "hostname",
+            "source",
+            "appId",
+            "appName",
+            "registration",
+            "connection",
+            "verified",
+            "ownershipRecord",
+            "monitorMessage",
+            "dnsRecords",
+            "expiresAt",
+            "autoRenew",
+            "priceCents",
+            "error",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "detected": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "detected"
+                  ],
+                  "additionalProperties": false
+                },
+                "apex": {
+                  "type": "boolean"
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "ttl": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "quirks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dashboardUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "oneClick": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "width",
+                        "height"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "provider",
+                "apex",
+                "records",
+                "steps",
+                "quirks",
+                "dashboardUrl",
+                "oneClick"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "enabled",
+        "domainsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "search_domains",
+    "scope": "apps:read",
+    "annotations": {
+      "title": "Search domains",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "description": "Search domain availability and yearly USD pricing for a brand name (e.g., \"acme\") or full hostname (e.g., \"acme.com\"). Use `buy_domain` to generate a checkout link for an available domain.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "description": "Brand name or domain to search (e.g., \"acme\" or \"acme.com\")."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "offers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hostname": {
+                "type": "string"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "premium": {
+                "type": "boolean"
+              },
+              "priceCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "hostname",
+              "available",
+              "premium",
+              "priceCents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "offers",
+        "domainsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "link_domain",
+    "scope": "apps:write",
+    "annotations": {
+      "title": "Link owned domain",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "description": "Link a domain the owner already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "hostname": {
+          "description": "Domain already owned by the user (e.g., \"example.com\" or \"shop.example.com\").",
+          "type": "string"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "hostname",
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hostname": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "purchased",
+                "linked"
+              ]
+            },
+            "appId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "appName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registration": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_payment",
+                    "registering",
+                    "registered",
+                    "failed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connection": {
+              "type": "string",
+              "enum": [
+                "none",
+                "pending",
+                "active",
+                "failed"
+              ]
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "ownershipRecord": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "monitorMessage": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dnsRecords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "ttl": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "expiresAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "autoRenew": {
+              "type": "boolean"
+            },
+            "priceCents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601 UTC timestamp."
+            }
+          },
+          "required": [
+            "id",
+            "hostname",
+            "source",
+            "appId",
+            "appName",
+            "registration",
+            "connection",
+            "verified",
+            "ownershipRecord",
+            "monitorMessage",
+            "dnsRecords",
+            "expiresAt",
+            "autoRenew",
+            "priceCents",
+            "error",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "detected": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "detected"
+                  ],
+                  "additionalProperties": false
+                },
+                "apex": {
+                  "type": "boolean"
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "ttl": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "quirks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dashboardUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "oneClick": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "width",
+                        "height"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "provider",
+                "apex",
+                "records",
+                "steps",
+                "quirks",
+                "dashboardUrl",
+                "oneClick"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "domain",
+        "warnings",
+        "instructions",
+        "domainsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "verify_domain",
+    "scope": "apps:write",
+    "annotations": {
+      "title": "Verify domain DNS",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "description": "Check a linked domain's ownership TXT record or DNS configuration immediately instead of waiting for the periodic sweep. Returns the updated domain status and any remaining DNS setup instructions.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domainId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Id of the domain to verify."
+        }
+      },
+      "required": [
+        "domainId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hostname": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "purchased",
+                "linked"
+              ]
+            },
+            "appId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "appName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registration": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_payment",
+                    "registering",
+                    "registered",
+                    "failed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connection": {
+              "type": "string",
+              "enum": [
+                "none",
+                "pending",
+                "active",
+                "failed"
+              ]
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "ownershipRecord": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "monitorMessage": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dnsRecords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "ttl": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "expiresAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "autoRenew": {
+              "type": "boolean"
+            },
+            "priceCents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601 UTC timestamp."
+            }
+          },
+          "required": [
+            "id",
+            "hostname",
+            "source",
+            "appId",
+            "appName",
+            "registration",
+            "connection",
+            "verified",
+            "ownershipRecord",
+            "monitorMessage",
+            "dnsRecords",
+            "expiresAt",
+            "autoRenew",
+            "priceCents",
+            "error",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "detected": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "detected"
+                  ],
+                  "additionalProperties": false
+                },
+                "apex": {
+                  "type": "boolean"
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "ttl": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "quirks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dashboardUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "oneClick": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "width",
+                        "height"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "provider",
+                "apex",
+                "records",
+                "steps",
+                "quirks",
+                "dashboardUrl",
+                "oneClick"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "domain",
+        "instructions",
+        "domainsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "connect_domain",
+    "scope": "apps:write",
+    "annotations": {
+      "title": "Connect or disconnect domain",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "description": "Connect an existing domain on the account to a paid app (`appId`), or disconnect it (`appId: null`) so the app returns to its propello.space address. Changes live production routing when the domain is active.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domainId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Id of a domain already on the account."
+        },
+        "appId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Paid app id to connect the domain to, or null to disconnect it."
+        }
+      },
+      "required": [
+        "domainId",
+        "appId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hostname": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "purchased",
+                "linked"
+              ]
+            },
+            "appId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "appName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registration": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_payment",
+                    "registering",
+                    "registered",
+                    "failed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connection": {
+              "type": "string",
+              "enum": [
+                "none",
+                "pending",
+                "active",
+                "failed"
+              ]
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "ownershipRecord": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "monitorMessage": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dnsRecords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "ttl": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "expiresAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "autoRenew": {
+              "type": "boolean"
+            },
+            "priceCents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601 UTC timestamp."
+            }
+          },
+          "required": [
+            "id",
+            "hostname",
+            "source",
+            "appId",
+            "appName",
+            "registration",
+            "connection",
+            "verified",
+            "ownershipRecord",
+            "monitorMessage",
+            "dnsRecords",
+            "expiresAt",
+            "autoRenew",
+            "priceCents",
+            "error",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "detected": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "detected"
+                  ],
+                  "additionalProperties": false
+                },
+                "apex": {
+                  "type": "boolean"
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "ttl": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "quirks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dashboardUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "oneClick": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "width",
+                        "height"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "provider",
+                "apex",
+                "records",
+                "steps",
+                "quirks",
+                "dashboardUrl",
+                "oneClick"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "domain",
+        "instructions",
+        "domainsUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "buy_domain",
+    "scope": "apps:write",
+    "annotations": {
+      "title": "Get domain purchase link",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "description": "Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello link where the owner enters registrant contact details and pays via Stripe Checkout. Never collect personal address, phone, or payment details in chat.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "hostname": {
+          "description": "Exact available domain to buy (e.g., \"acme.com\").",
+          "type": "string"
+        },
+        "appId": {
+          "description": "Optional paid app to connect the domain to once registered.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "hostname"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "hostname": {
+          "type": "string"
+        },
+        "priceCents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "premium": {
+          "type": "boolean"
+        },
+        "purchaseUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "domainsUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "hostname",
+        "priceCents",
+        "premium",
+        "purchaseUrl",
+        "domainsUrl"
       ],
       "additionalProperties": false
     }

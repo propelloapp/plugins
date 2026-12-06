@@ -5,7 +5,6 @@ export const TOOLS = new Set([
   "get_skill",
   "list_apps",
   "create_app",
-  "get_app",
   "read_file",
   "edit_file",
   "undo_file_edit",
@@ -26,6 +25,12 @@ export const TOOLS = new Set([
   "release_status",
   "rollback",
   "list_integrations",
+  "list_domains",
+  "search_domains",
+  "link_domain",
+  "verify_domain",
+  "connect_domain",
+  "buy_domain",
   "report_problem"
 ]);
 

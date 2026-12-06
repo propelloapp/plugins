@@ -258,6 +258,11 @@
                 "type": "string",
                 "maxLength": 240,
                 "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
+              },
+              "timeoutSeconds": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 600
               }
             },
             "required": [

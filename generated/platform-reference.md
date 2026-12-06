@@ -26,7 +26,7 @@
 ## Release limits
 
 - Max release steps: **20**
-- Max `run` step timeout: **600s**
+- Default `run` step timeout: **180s** (max **600s** via `timeoutSeconds`)
 - Max `job` step timeout: **30s** (routes under `/__propello/jobs/`)
 - Max `smoke` timeout: **60s**
 - Max total release time: **30 minutes**

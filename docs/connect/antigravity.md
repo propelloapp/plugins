@@ -1,16 +1,40 @@
 # Connect Antigravity
 
-Add Propello to Antigravity’s MCP configuration file for the surface you use.
+Install the Propello plugin once. It adds the connector and Propello's guides to the Antigravity app, the IDE, and the CLI.
 
-## 1. Open your configuration file
+## 1. Install the plugin
 
-- **Antigravity app:** Open **Customizations → Installed → MCP Servers**, select **Copy Config File Path**, and open the file.
-- **Antigravity IDE:** Open the agent panel’s **… → MCP Servers → Manage MCP Servers → View raw config**.
-- **Antigravity CLI:** Open `~/.gemini/config/mcp_config.json` (run `/mcp` inside the CLI afterward to reload).
+Propello isn't in the Antigravity Marketplace yet, so install it with this command in a terminal:
 
-## 2. Add Propello and sign in
+```sh
+agy plugin install https://github.com/propelloapp/plugins/plugins/antigravity
+```
 
-Add the `propello` entry inside `mcpServers` and save:
+Plugins you install with `agy` also show up in the Antigravity app.
+
+## 2. Sign in
+
+1. In the Antigravity app, select **Customizations** in the sidebar, then the **Installed** tab.
+
+   ![Propello in Antigravity's installed plugins](/docs/images/antigravity-1-installed.png)
+
+2. Open **Propello**. It shows **Sign in required**.
+
+   ![The Propello plugin page showing Sign in required](/docs/images/antigravity-2-sign-in-required.png)
+
+3. Open the **Accounts** tab and select **Sign in**, then approve access in your browser. If Antigravity asks for an authorization code, paste it in and select **Submit**.
+
+   ![The Accounts tab with the Sign in button](/docs/images/antigravity-3-accounts.png)
+
+In the CLI, run `/plugin` (or `/mcp`), choose Propello, and select **Authenticate**.
+
+## Connector only
+
+To add only the connector, open the MCP config file and add Propello under `mcpServers`:
+
+- **App:** **Customizations → Installed → MCP Servers**, then **Copy Config File Path**
+- **IDE:** the agent panel's **… → MCP Servers → Manage MCP Servers → View raw config**
+- **CLI:** `~/.gemini/config/mcp_config.json`
 
 ```json
 {
@@ -22,9 +46,9 @@ Add the `propello` entry inside `mcpServers` and save:
 }
 ```
 
-Return to **MCP Servers** in the app, select **Authenticate** next to Propello, and approve access in your browser (paste the authorization code in Antigravity if prompted). In IDE or CLI sessions, use the MCP panel to sign in or reload. [Antigravity MCP docs](https://antigravity.google/docs/mcp)
+Save the file, then select **Authenticate** next to Propello. [Antigravity MCP docs](https://antigravity.google/docs/mcp)
 
-## Verify and start building
+## Check your connection
 
 Start a new conversation and ask:
 

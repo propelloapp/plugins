@@ -1,18 +1,19 @@
 {
   "Get started": {
     "index": "What Propello does, how it works with your AI assistant, and what is included.",
-    "connect": "Connect Claude, Codex, Antigravity, Cursor, or another MCP assistant to Propello.",
+    "connect": "Connect Claude, ChatGPT, Codex, Antigravity, or Cursor, with a one-click connector or one command.",
     "build/first-project": "Create, preview, and launch your first website or web app with starter prompts."
   },
   "Assistants": {
-    "connect/claude": "Connect Propello in claude.ai, Claude Desktop, or Claude Code.",
-    "connect/codex": "Connect Propello in the ChatGPT desktop app, Codex CLI, or IDE extension.",
-    "connect/antigravity": "Connect Propello in the Antigravity app, IDE, or CLI.",
+    "connect/claude": "Connect Propello in Claude on the web, desktop, or mobile, or in Claude Code.",
+    "connect/codex": "Connect Propello in ChatGPT on the web, the Codex desktop app, or the Codex CLI.",
+    "connect/antigravity": "Install the Propello plugin in Antigravity and sign in.",
     "connect/cursor": "Connect Propello in Cursor."
   },
   "Launch & manage": {
     "build/releases": "How private previews, pre-launch checks, safe launches, rollback, and code export work.",
-    "build/domains": "Connect or buy a custom web address, choose a plan, and understand build hours.",
+    "build/domains": "Connect or buy a custom web address, choose a plan, and understand active workspace hours.",
+    "build/workspace-hours": "What uses active workspace hours, why preview links count, how automatic sleep protects your pool, and where your monthly hours come from.",
     "integrations": "Built-in sign-in, saved data, file uploads, and connecting Stripe, Resend, or Supabase."
   },
   "Migration": {

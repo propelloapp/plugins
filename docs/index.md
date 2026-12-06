@@ -17,7 +17,7 @@ When you start a project, tell your assistant which kind you want:
 
 ## What Propello handles for you
 
-- **Private cloud workspace:** Your assistant writes and tests code in the cloud. Nothing to install on your computer.
+- **Private cloud workspace:** Your workspace runs in a secure, isolated cloud sandbox where your assistant writes and tests code. Nothing to install on your computer.
 - **Private preview links:** Try every change on desktop and phone before real visitors ever see it.
 - **Built-in sign-in, data, and files:** Web apps include user accounts, saved data, file storage, and form spam protection—or you can [connect outside services](/docs/integrations) like Stripe, Resend, or Supabase.
 - **Pre-launch safety checks:** Every launch checks design, SEO, speed, accessibility, and security, and tests a private copy before switching live traffic.
@@ -25,4 +25,4 @@ When you start a project, tell your assistant which kind you want:
 
 ## Plans and AI usage
 
-Propello does not sell AI credits. Your assistant runs on the AI plan you already pay for. You can build and preview on **Free** ($0, no card needed), and move a project to **Launch** ($8/month per app) or **Launch Pro** ($25/month per app) when you’re ready to put it online. See [Domains, plans, and build hours](/docs/build/domains) or [Pricing](/pricing).
+Propello does not sell AI credits. Your assistant runs on the AI plan you already pay for. You can build and preview on **Free** ($0, no card needed), and move a project to **Launch** ($8/month per project) or **Launch Pro** ($25/month per project) when you’re ready to put it online. See [Domains, plans, and active workspace hours](/docs/build/domains) or [Pricing](/pricing).

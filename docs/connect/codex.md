@@ -1,37 +1,89 @@
-# Connect Codex
+# Connect ChatGPT and Codex
 
-The ChatGPT desktop app, Codex CLI, and IDE extension share configuration on the same machine—set up Propello once.
+OpenAI calls connections **plugins**. You can connect Propello in ChatGPT on the web, in the Codex desktop app, or in the Codex CLI.
 
-## ChatGPT desktop app (easiest)
+## ChatGPT on the web
 
-1. Open **Settings → MCP servers** and select **Add server**.
-2. Name it **propello**, choose **Streamable HTTP**, and paste the URL below. Save and select **Restart**.
-3. Select **Authenticate** next to Propello and approve access in your browser.
+1. Open [ChatGPT Plugins](https://chatgpt.com/plugins).
+2. Select **Add** (top right), then **Add custom MCP server**. If you only see **Create plugin** and **Upload plugin archive**, wait for the page to finish loading and open the menu again.
 
-```text
-https://app.propello.app/mcp
-```
+   ![The Add menu on ChatGPT Plugins](/docs/images/chatgpt-1-add-menu.png)
+
+3. Under **Name**, enter **Propello**. Under **Connection**, keep **Server URL** and paste this address. Leave **Authentication** set to **OAuth**.
+
+   ```text
+   https://app.propello.app/mcp
+   ```
+
+   ![The Add custom MCP server form filled in for Propello](/docs/images/chatgpt-2-form.png)
+
+4. Tick **I understand and want to continue**, then select **Create as a plugin**. Sign in to Propello and approve access.
+
+   ![The risk checkbox and the Create as a plugin button](/docs/images/chatgpt-3-create.png)
+
+To use it, start a new chat, type `@`, and choose **Propello**.
+
+> **Which plan you need:** OpenAI limits custom MCP servers by plan. On some plans they can only read, so Propello can't edit files or launch sites from ChatGPT on the web. If your assistant can list your projects but can't make changes, use the Codex desktop app or CLI below. [OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+
+## Codex desktop app (easiest on a computer)
+
+Installing the Propello plugin in the Codex desktop app adds the connector and Propello's guides.
+
+1. Open **Settings** (⌘, on Mac), go to **Plugins**, and select **Add → Add a marketplace**.
+
+   ![The Add menu in the Codex app's Plugins settings](/docs/images/codex-1-add-menu.png)
+
+2. Enter `propelloapp/plugins` as the **Source** and select **Add marketplace**.
+
+   ![The Add plugin marketplace dialog](/docs/images/codex-2-marketplace.png)
+
+3. In the sidebar, select **Plugins**, search for **Propello**, and install it.
+
+   ![Propello in the Codex plugin search results](/docs/images/codex-3-search.png)
+
+4. On the Propello page, connect the **Propello** MCP server and approve access in your browser. It shows **Connected** when you're done.
+
+   ![The Propello plugin page with the MCP server connected](/docs/images/codex-4-connected.png)
+
+### Connector only
+
+To add only the connector, open **Settings → Plugins**, select **Add → Add MCP server**, and enter:
+
+- **Name:** `propello`
+- **Type:** **Streamable HTTP**
+- **URL:** `https://app.propello.app/mcp`
+
+Select **Save**, then sign in when asked.
+
+![The custom MCP server form filled in for Propello](/docs/images/codex-mcp-form.png)
 
 ## Codex CLI
 
+Install the plugin with one command:
+
 ```sh
-codex mcp add propello --url https://app.propello.app/mcp
+codex plugin marketplace add propelloapp/plugins && codex plugin add propello@propello
 ```
 
-Finish sign-in in your browser when prompted. To sign in again later, run `codex mcp login propello`.
+You can also run `/plugins` inside `codex` and install Propello from there. If you only want the connector, run:
 
-## Codex IDE extension
+```sh
+codex mcp add propello --url https://app.propello.app/mcp
+codex mcp login propello
+```
 
-Open the extension’s gear menu and select **MCP servers**. Add the same Streamable HTTP server if it isn’t listed, save, select **Restart extension**, and authenticate.
+The Codex CLI, the Codex desktop app, and the IDE extension share one setup on your computer, so whatever you add in one shows up in the others.
 
-> **Using ChatGPT on the web?** Remote MCP availability on ChatGPT web depends on your workspace settings. Use one of the Codex paths above unless tool access is already enabled in your web workspace. [OpenAI MCP setup guide](https://learn.chatgpt.com/docs/extend/mcp)
+## Codex on the web
 
-## Verify and start building
+Codex cloud tasks use the plugins on your ChatGPT account. Add Propello on [ChatGPT on the web](#chatgpt-on-the-web) first, then start a new Codex task.
 
-Start a new conversation (you can run `/mcp` to check server status) and ask:
+## Check your connection
+
+Start a new conversation and ask:
 
 ```text
 Check which Propello account I'm connected to.
 ```
 
-Next: [Build your first website or app](/docs/build/first-project).
+In the CLI, you can also run `/mcp` to see whether Propello is signed in. Next: [Build your first website or app](/docs/build/first-project).

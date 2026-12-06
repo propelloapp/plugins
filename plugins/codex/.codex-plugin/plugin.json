@@ -1,7 +1,7 @@
 {
   "name": "propello",
-  "version": "0.2.4",
-  "description": "Build, preview, publish, and roll back Propello sites and web apps via the Propello MCP server: edit files, run sandbox commands, set or delete env vars and secrets, rotate preview access links, and send problem reports.",
+  "version": "0.2.6",
+  "description": "Build, preview, and publish Astro sites and TanStack Start web apps on Propello.",
   "license": "MIT",
   "author": {
     "name": "Propello",
@@ -52,10 +52,10 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Check the connected Propello account, build-time usage, and list of projects.",
+              "description": "Check the connected Propello account, active workspace hours, and list of projects.",
               "prompt": "Check which Propello account I'm connected to and list my projects.",
               "tools_triggered": "whoami, list_apps",
-              "expected_behavior": "Returns the signed-in account details, build-time quota, and the list of Propello sites and web apps with their IDs, kinds, and states."
+              "expected_behavior": "Returns the signed-in account details, active workspace hours, and the list of Propello sites and web apps with their IDs, kinds, and states."
             },
             {
               "description": "Inspect a Propello project's context and read a workspace source file from the cloud sandbox.",

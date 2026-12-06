@@ -4,8 +4,8 @@ Every project has three separate spaces so your assistant can experiment freely 
 
 | Space | What happens here |
 | --- | --- |
-| **Workspace** | Your assistant’s private cloud copy of the project where it edits files and runs tests. |
-| **Preview** | A private link where you test changes using sample data and test keys. |
+| **Workspace** | Your workspace runs in a secure, isolated cloud sandbox where you and your AI edit files and run checks. |
+| **Preview** | A private link for development and testing only (gated by a temporary access token, uses sample data/test keys, not for sharing). |
 | **Live** | The published version at your public web address, using real data and production keys. |
 
 ## Launch a version
@@ -27,7 +27,7 @@ Before switching live traffic, Propello automatically:
 
 Your assistant can build and prepare launches, while sensitive actions stay under your control in the [Propello dashboard](https://app.propello.app):
 
-- **Missing live keys:** If your app needs a live Stripe, Resend, or other key, the launch pauses and gives you a link to enter it on the **Env** page. Your assistant never sees live credentials.
+- **Missing live keys:** If your project needs a live Stripe, Resend, or other key, the launch pauses and gives you a link to enter it on the **Secrets & keys** page. Your assistant never sees live credentials.
 - **Risky changes:** Adding a new integration, changing launch steps, or making a breaking database change pauses and sends you a confirmation link to review and approve.
 
 ## Roll back or recover
@@ -40,6 +40,6 @@ You can view every launch and its check report on the project’s **Releases** p
 
 ## Export your code
 
-Your code is always yours. On **Launch** or **Launch Pro**, open your project in [Propello](https://app.propello.app) to download a `.zip` of your saved code or copy a temporary read-only Git link to clone it elsewhere. Live secrets are never included in exports.
+Your code is always yours. On **Launch** or **Launch Pro**, open your project in [Propello](https://app.propello.app), go to its **Settings** tab, and select **Download** next to **Download your code** to get a `.zip` of everything your assistant has pushed. Passwords and live keys are never included.
 
 For technical launch rules and schemas, see [Platform reference](/docs/reference/platform).
