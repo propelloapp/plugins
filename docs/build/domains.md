@@ -1,4 +1,4 @@
-# Domains, plans, and active workspace hours
+# Domains and plans
 
 ## Your web address
 
@@ -17,13 +17,12 @@ Check if studionorth.com is available to buy, or link my existing domain example
 
 ## Choosing a plan
 
-Propello does not sell AI credits—your assistant runs on the AI subscription you already pay for. You only pay Propello for active workspace hours and live hosting:
+Propello does not sell AI credits—your assistant runs on the AI subscription you already pay for. Building and private previews are free under fair use, and you only pay a flat monthly price for each project you put online:
 
 | Plan | Price | Best for |
 | --- | --- | --- |
-| **Free** | $0/month | Building and testing up to 3 private previews (4 active workspace hours/month). |
-| **Build** | $5/month per account | Extra active workspace hours (+100 hours/month) across private previews before launching. |
-| **Launch** | $8/month per project | Putting a website or web app online with your own domain, +40 active workspace hours, 500,000 monthly visits, 2 GB database storage, and 10 GB files. |
-| **Launch Pro** | $25/month per project | High-traffic or heavy-build projects with +100 active workspace hours, 2 million monthly visits, 8 GB database storage, and 50 GB files. |
+| **Free** | $0/month | Building and testing websites and web apps in private previews (fair use). |
+| **Launch** | $8/month per project | Putting a website or web app online with your own domain, 500,000 monthly visits, 2 GB database storage, and 10 GB files. |
+| **Launch Pro** | $25/month per project | High-traffic projects with 2 million monthly visits, 8 GB database storage, and 50 GB files. |
 
-You don’t need to wait until launch day to choose **Launch** for a project you know you’ll publish—its 40 active workspace hours become available immediately, and you can release to production whenever you’re ready. See [Pricing](/pricing) for full plan details and [Active workspace hours](/docs/build/workspace-hours) for how hours, automatic sleep, and monthly limits work (published websites and web apps stay online and never use workspace hours).
+See [Pricing](/pricing) for full plan details and fair-use terms.

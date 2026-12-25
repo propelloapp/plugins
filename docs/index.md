@@ -25,4 +25,4 @@ When you start a project, tell your assistant which kind you want:
 
 ## Plans and AI usage
 
-Propello does not sell AI credits. Your assistant runs on the AI plan you already pay for. You can build and preview on **Free** ($0, no card needed), and move a project to **Launch** ($8/month per project) or **Launch Pro** ($25/month per project) when you’re ready to put it online. See [Domains, plans, and active workspace hours](/docs/build/domains) or [Pricing](/pricing).
+Propello does not sell AI credits. Your assistant runs on the AI plan you already pay for. You can build and preview on **Free** ($0, no card needed, fair use), and move a project to **Launch** ($8/month per project) or **Launch Pro** ($25/month per project) when you’re ready to put it online. See [Domains and plans](/docs/build/domains) or [Pricing](/pricing).

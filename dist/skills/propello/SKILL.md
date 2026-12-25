@@ -3,7 +3,7 @@ name: propello
 description: "How to work on a Propello site or web app through the Propello MCP server. Use whenever the user mentions Propello, a propello.space app, or an app id like app_…, and before any other propello-* skill."
 metadata:
   author: Propello
-  skills-version: 0.2.8
+  skills-version: 0.2.9
 ---
 
 # Working on Propello
@@ -24,7 +24,7 @@ it. Use these instead:
 | Read and edit files | `read_file` (reads files and lists directories; omit `path` or pass `"."` for repo root), `edit_file` (exact text replacement). Use `undo_file_edit` with the returned checkpoint to restore a recent replacement. Use `exec` with `rg`, `ls`, or `git diff` for searches across many files. |
 | Run commands | `exec` (cwd is the repo root): `pnpm test`, `pnpm typecheck`, `pnpm add x`, `propello check`, `git status`. |
 | Data work and multi-step scripts | `repl_eval` (Node, state kept between calls). |
-| Preview | `get_preview_url` starts a stopped preview and returns its private link and status. **Always tell the user preview links are for development and testing use only and not for sharing** (they require the temporary `?pt=` access token and use active workspace hours; use `release` for a shareable live URL). Use `restart_preview` to restart it, `rotate_preview_token` to invalidate a leaked link, and `screenshot` for visual verification. |
+| Preview | `get_preview_url` starts a stopped preview and returns its private link and status. **Always tell the user preview links are for development and testing use only and not for sharing** (they require the temporary `?pt=` access token; use `release` for a shareable live URL). Use `restart_preview` to restart it, `rotate_preview_token` to invalidate a leaked link, and `screenshot` for visual verification. |
 | Save work | `git_commit` (commits and pushes), `git_push` (retry push). Only pushed commits can be released. |
 | Change what the platform provides | `configure_app` (propello.json: env, integrations, release steps). See `propello-integrations`. |
 | Ship | `release`, then poll `release_status`. See `propello-release`. |
@@ -48,6 +48,8 @@ Don't clone the repo, install Propello tools locally, or write files on this mac
 ## The owner
 
 Tell the owner what changed and why in plain words. Share a screenshot when it helps them review a visible change. Never ask them to paste a password, API key, token, street address, phone number, or card details into the chat. When giving a preview link, remind them it is for development and testing use only and not for sharing. Some actions are theirs alone in the Propello app, and the tools return a link instead of doing them: setting, viewing, or deleting production env vars and secrets, buying a domain, confirming a release that needs it, removing an integration, deleting an app, restoring a database. (You can still generate random secrets with `generate_secret` without viewing them.) Give them the link and say what they'll be asked; don't look for a way around it.
+
+An app can be shared. "The owner" in these skills is then the person you're working with, even if someone else created the app: they can do all of the above except buy a domain for it or delete it, which stay with its creator, as does paying for it. Everyone on the app shares one working copy. When `get_context` returns a `warning` that someone else's agent was just there, tell the person before you edit, and check `git status` before `git_commit`, which commits everything in it.
 
 ## Which skill next
 

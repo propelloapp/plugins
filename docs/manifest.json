@@ -12,8 +12,7 @@
   },
   "Launch & manage": {
     "build/releases": "How private previews, pre-launch checks, safe launches, rollback, and code export work.",
-    "build/domains": "Connect or buy a custom web address, choose a plan, and understand active workspace hours.",
-    "build/workspace-hours": "What uses active workspace hours, why preview links count, how automatic sleep protects your pool, and where your monthly hours come from.",
+    "build/domains": "Connect or buy a custom web address and choose a hosting plan for your project.",
     "integrations": "Built-in sign-in, saved data, file uploads, and connecting Stripe, Resend, or Supabase."
   },
   "Migration": {

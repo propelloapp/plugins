@@ -9,7 +9,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Show the signed-in Propello account, MCP client, OAuth scopes, monthly build time remaining, app slot usage, and the docs URL.",
+    "description": "Show the signed-in Propello account, MCP client, OAuth scopes, and the docs URL.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -58,50 +58,6 @@
             "type": "string"
           }
         },
-        "buildTime": {
-          "type": "object",
-          "properties": {
-            "usedHours": {
-              "type": "number"
-            },
-            "limitHours": {
-              "type": "number"
-            },
-            "remainingHours": {
-              "type": "number"
-            },
-            "resetsOn": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "usedHours",
-            "limitHours",
-            "remainingHours",
-            "resetsOn"
-          ],
-          "additionalProperties": false
-        },
-        "apps": {
-          "type": "object",
-          "properties": {
-            "used": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            "limit": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "used",
-            "limit"
-          ],
-          "additionalProperties": false
-        },
         "docsUrl": {
           "type": "string",
           "format": "uri"
@@ -112,8 +68,6 @@
         "user",
         "clientId",
         "scopes",
-        "buildTime",
-        "apps",
         "docsUrl"
       ],
       "additionalProperties": false
@@ -1027,21 +981,26 @@
               "name": {
                 "type": "string"
               },
+              "uri": {
+                "type": "string"
+              },
               "description": {
                 "type": "string"
               }
             },
             "required": [
               "name",
+              "uri",
               "description"
             ],
             "additionalProperties": false
           }
         },
-        "skillsVersion": {
+        "nextStep": {
           "type": "string"
         },
-        "nextStep": {
+        "warning": {
+          "description": "Someone else's agent was just at work in this app's working copy. Tell the user before editing.",
           "type": "string"
         }
       },
@@ -1054,7 +1013,6 @@
         "lastRelease",
         "todo",
         "skills",
-        "skillsVersion",
         "nextStep"
       ],
       "additionalProperties": false
@@ -1070,7 +1028,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`).",
+    "description": "Fallback for clients that don't load MCP skills (`skill://<name>/SKILL.md`) natively. List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`).",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1092,9 +1050,6 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
-        "version": {
-          "type": "string"
-        },
         "skills": {
           "type": "array",
           "items": {
@@ -1103,18 +1058,25 @@
               "name": {
                 "type": "string"
               },
+              "uri": {
+                "type": "string"
+              },
               "description": {
                 "type": "string"
               }
             },
             "required": [
               "name",
+              "uri",
               "description"
             ],
             "additionalProperties": false
           }
         },
         "name": {
+          "type": "string"
+        },
+        "uri": {
           "type": "string"
         },
         "file": {
@@ -1130,9 +1092,6 @@
           }
         }
       },
-      "required": [
-        "version"
-      ],
       "additionalProperties": false
     }
   },
@@ -1146,7 +1105,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the apps owned by the signed-in account (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan.",
+    "description": "List the apps the signed-in user made or that are shared with them (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1225,6 +1184,18 @@
                   }
                 ]
               },
+              "lastSavedAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "propelloVersion": {
                 "type": [
                   "string",
@@ -1297,6 +1268,9 @@
                   }
                 ]
               },
+              "live": {
+                "type": "boolean"
+              },
               "plan": {
                 "type": "string",
                 "enum": [
@@ -1310,6 +1284,13 @@
                   {
                     "type": "object",
                     "properties": {
+                      "interval": {
+                        "type": "string",
+                        "enum": [
+                          "month",
+                          "year"
+                        ]
+                      },
                       "renewsAs": {
                         "anyOf": [
                           {
@@ -1330,6 +1311,7 @@
                       }
                     },
                     "required": [
+                      "interval",
                       "renewsAs",
                       "paidThrough"
                     ],
@@ -1356,6 +1338,20 @@
                   "string",
                   "null"
                 ]
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "creator",
+                  "admin",
+                  "member"
+                ]
+              },
+              "sharedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -1372,7 +1368,9 @@
               "previewUrl",
               "domain",
               "plan",
-              "billing"
+              "billing",
+              "role",
+              "sharedBy"
             ],
             "additionalProperties": false
           }
@@ -1429,6 +1427,18 @@
                 {
                   "type": "string",
                   "description": "ISO 8601 UTC timestamp."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lastSavedAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 {
                   "type": "null"
@@ -1507,6 +1517,9 @@
                 }
               ]
             },
+            "live": {
+              "type": "boolean"
+            },
             "plan": {
               "type": "string",
               "enum": [
@@ -1520,6 +1533,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "interval": {
+                      "type": "string",
+                      "enum": [
+                        "month",
+                        "year"
+                      ]
+                    },
                     "renewsAs": {
                       "anyOf": [
                         {
@@ -1540,6 +1560,7 @@
                     }
                   },
                   "required": [
+                    "interval",
                     "renewsAs",
                     "paidThrough"
                   ],
@@ -1566,6 +1587,20 @@
                 "string",
                 "null"
               ]
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "creator",
+                "admin",
+                "member"
+              ]
+            },
+            "sharedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1582,7 +1617,9 @@
             "previewUrl",
             "domain",
             "plan",
-            "billing"
+            "billing",
+            "role",
+            "sharedBy"
           ],
           "additionalProperties": false
         }
@@ -1688,6 +1725,18 @@
                 }
               ]
             },
+            "lastSavedAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "propelloVersion": {
               "type": [
                 "string",
@@ -1760,6 +1809,9 @@
                 }
               ]
             },
+            "live": {
+              "type": "boolean"
+            },
             "plan": {
               "type": "string",
               "enum": [
@@ -1773,6 +1825,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "interval": {
+                      "type": "string",
+                      "enum": [
+                        "month",
+                        "year"
+                      ]
+                    },
                     "renewsAs": {
                       "anyOf": [
                         {
@@ -1793,6 +1852,7 @@
                     }
                   },
                   "required": [
+                    "interval",
                     "renewsAs",
                     "paidThrough"
                   ],
@@ -1819,6 +1879,20 @@
                 "string",
                 "null"
               ]
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "creator",
+                "admin",
+                "member"
+              ]
+            },
+            "sharedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1835,7 +1909,9 @@
             "previewUrl",
             "domain",
             "plan",
-            "billing"
+            "billing",
+            "role",
+            "sharedBy"
           ],
           "additionalProperties": false
         }
@@ -3350,7 +3426,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview and uses workspace hours (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`.",
+    "description": "Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3754,7 +3830,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the owner must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.",
+    "description": "Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the user must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3774,7 +3850,7 @@
           "description": "Single-line value (up to 5 KB). Must not be a live credential."
         },
         "target": {
-          "description": "Target environment (default: \"preview\"). \"production\" or \"both\" returns the Env page link for the owner.",
+          "description": "Target environment (default: \"preview\"). \"production\" or \"both\" returns the Env page link for the user.",
           "type": "string",
           "enum": [
             "both",
@@ -3835,7 +3911,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the owner can view, set custom values for, or delete production secrets in the Propello app.",
+    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the user can view, set custom values for, or delete production secrets in the Propello app.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3917,7 +3993,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Delete a preview environment variable value. Production values cannot be deleted via MCP—the owner must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set.",
+    "description": "Delete a preview environment variable value. Production values cannot be deleted via MCP—the user must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3939,7 +4015,7 @@
             "preview",
             "production"
           ],
-          "description": "Target environment: \"preview\" deletes the preview value; \"production\" or \"both\" returns the Env page link for the owner."
+          "description": "Target environment: \"preview\" deletes the preview value; \"production\" or \"both\" returns the Env page link for the user."
         }
       },
       "required": [
@@ -3977,7 +4053,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the owner its `confirmationUrl`.",
+    "description": "Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5060,7 +5136,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the owner can decide whether to restore data.",
+    "description": "Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the user can decide whether to restore data.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5110,7 +5186,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the app's platform integrations with their propello.json reasons, provisioning state, and whether the live release binds them, plus the Integrations page link. Removing an unbound resource is owner-only.",
+    "description": "List the app's platform integrations with their propello.json reasons, provisioning state, and whether the live release binds them, plus the Integrations page link. Removing an unbound resource is done there by the user.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5221,7 +5297,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the account's custom domains (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are owner-only on the Domains page.",
+    "description": "List the account's custom domains and those of apps shared with the user (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5402,6 +5478,9 @@
               "createdAt": {
                 "type": "string",
                 "description": "ISO 8601 UTC timestamp."
+              },
+              "mine": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -5420,7 +5499,8 @@
               "autoRenew",
               "priceCents",
               "error",
-              "createdAt"
+              "createdAt",
+              "mine"
             ],
             "additionalProperties": false
           }
@@ -5584,6 +5664,9 @@
             "createdAt": {
               "type": "string",
               "description": "ISO 8601 UTC timestamp."
+            },
+            "mine": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -5602,7 +5685,8 @@
             "autoRenew",
             "priceCents",
             "error",
-            "createdAt"
+            "createdAt",
+            "mine"
           ],
           "additionalProperties": false
         },
@@ -5826,7 +5910,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Link a domain the owner already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`.",
+    "description": "Link a domain the user already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -6011,6 +6095,9 @@
             "createdAt": {
               "type": "string",
               "description": "ISO 8601 UTC timestamp."
+            },
+            "mine": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -6029,7 +6116,8 @@
             "autoRenew",
             "priceCents",
             "error",
-            "createdAt"
+            "createdAt",
+            "mine"
           ],
           "additionalProperties": false
         },
@@ -6361,6 +6449,9 @@
             "createdAt": {
               "type": "string",
               "description": "ISO 8601 UTC timestamp."
+            },
+            "mine": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -6379,7 +6470,8 @@
             "autoRenew",
             "priceCents",
             "error",
-            "createdAt"
+            "createdAt",
+            "mine"
           ],
           "additionalProperties": false
         },
@@ -6719,6 +6811,9 @@
             "createdAt": {
               "type": "string",
               "description": "ISO 8601 UTC timestamp."
+            },
+            "mine": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -6737,7 +6832,8 @@
             "autoRenew",
             "priceCents",
             "error",
-            "createdAt"
+            "createdAt",
+            "mine"
           ],
           "additionalProperties": false
         },

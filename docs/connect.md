@@ -5,7 +5,7 @@ Create a free [Propello account](https://app.propello.app/sign-up), then connect
 There are two ways to connect, and both give your assistant the same Propello tools:
 
 - **Connector (MCP server)**: one web address that you paste into your assistant. This is the fastest way, and works in any assistant that supports remote MCP.
-- **Plugin**: the connector plus Propello's built-in guides, installed from Claude's directory or our [plugins repository](https://github.com/propelloapp/plugins). It's useful in desktop apps and terminals, though you don't need it.
+- **Plugin**: the connector plus Propello's built-in guides, installed from Claude's or ChatGPT's directory, or our [plugins repository](https://github.com/propelloapp/plugins). It's useful in desktop apps and terminals, though you don't need it.
 
 The Propello connector address is:
 
@@ -17,17 +17,18 @@ https://app.propello.app/mcp
 
 | You use | Fastest way to connect | Guide |
 |---|---|---|
-| **Claude** on the web, desktop, or phone | **Plugins** in the sidebar → search **Propello** → **Connect** | [Claude](/docs/connect/claude) |
-| **ChatGPT** on the web | **Plugins → Add → Add custom MCP server**, then paste the address | [ChatGPT and Codex](/docs/connect/codex) |
+| **Claude** on the web, desktop, or phone | Open [Propello in Claude](https://claude.ai/plugins/id/plugin_01RstJH9pK1DoDKeRb2rANxQ), add it, and select **Connect** | [Claude](/docs/connect/claude) |
+| **ChatGPT** on the web | Open [Propello in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b11ef6cddb48191828c0a55dc24fced), add it, and connect | [ChatGPT and Codex](/docs/connect/codex) |
 | **Codex** (desktop app) | **Settings → Plugins → Add → Add a marketplace**, then enter `propelloapp/plugins` | [ChatGPT and Codex](/docs/connect/codex) |
 | **Antigravity** | Run one command (below), then **Customizations → Installed → Propello → Accounts → Sign in** | [Antigravity](/docs/connect/antigravity) |
 | **Cursor** | Click the one-click install link | [Cursor](/docs/connect/cursor) |
+| **opencode** | Run one command (below) | [One command](#connect-with-one-command) |
 
-> **Not a developer?** Use Claude on the web or the Claude desktop app. Propello is in Claude's directory, so you search for it and select **Connect**, with no terminal or config files. It then works in every Claude app you sign in to.
+> **Not a developer?** Use Claude on the web or the Claude desktop app. Propello is in Claude's directory, so you add it and select **Connect**, with no terminal or config files. It then works in every Claude app you sign in to.
 
 ## Connect with one command
 
-If you use an assistant in a terminal, paste the line for your tool. Each line installs the Propello plugin (connector plus guides) for your user account, so it works in every project.
+If you use an assistant in a terminal, paste the line for your tool. It works in every project. The Claude Code, Codex, and Antigravity lines install the Propello plugin (connector plus guides).
 
 **Claude Code**
 
@@ -47,6 +48,12 @@ codex plugin marketplace add propelloapp/plugins && codex plugin add propello@pr
 agy plugin install https://github.com/propelloapp/plugins/plugins/antigravity
 ```
 
+**opencode** (connector only; this also opens your browser to sign in)
+
+```sh
+opencode mcp add propello --url https://app.propello.app/mcp --global && opencode mcp auth propello
+```
+
 To add only the connector, without the guides:
 
 **Claude Code**
@@ -61,7 +68,13 @@ claude mcp add --transport http --scope user propello https://app.propello.app/m
 codex mcp add propello --url https://app.propello.app/mcp
 ```
 
-After that, start your assistant and sign in to Propello when it asks. In Claude Code, run `/mcp` and choose **propello**. In Codex, run `codex mcp login propello`.
+**Antigravity CLI**
+
+```sh
+agy mcp add propello https://app.propello.app/mcp
+```
+
+After that, start your assistant and sign in to Propello when it asks. In Claude Code, run `/mcp` and choose **propello**. In Codex, run `codex mcp login propello`. In Antigravity CLI, run `/mcp`, choose **propello**, and select **Authenticate**.
 
 ### Or let your assistant set it up
 

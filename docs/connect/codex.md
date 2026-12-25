@@ -4,6 +4,17 @@ OpenAI calls connections **plugins**. You can connect Propello in ChatGPT on the
 
 ## ChatGPT on the web
 
+Propello is published in ChatGPT's plugin directory.
+
+1. Open [Propello in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b11ef6cddb48191828c0a55dc24fced).
+2. Add **Propello**, then connect it and approve access in your browser.
+
+To use it, start a new chat, type `@`, and choose **Propello**.
+
+### Add it by address instead
+
+Use this if you can't add Propello from the directory.
+
 1. Open [ChatGPT Plugins](https://chatgpt.com/plugins).
 2. Select **Add** (top right), then **Add custom MCP server**. If you only see **Create plugin** and **Upload plugin archive**, wait for the page to finish loading and open the menu again.
 
@@ -20,8 +31,6 @@ OpenAI calls connections **plugins**. You can connect Propello in ChatGPT on the
 4. Tick **I understand and want to continue**, then select **Create as a plugin**. Sign in to Propello and approve access.
 
    ![The risk checkbox and the Create as a plugin button](/docs/images/chatgpt-3-create.png)
-
-To use it, start a new chat, type `@`, and choose **Propello**.
 
 > **Which plan you need:** OpenAI limits custom MCP servers by plan. On some plans they can only read, so Propello can't edit files or launch sites from ChatGPT on the web. If your assistant can list your projects but can't make changes, use the Codex desktop app or CLI below. [OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 

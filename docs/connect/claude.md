@@ -6,6 +6,8 @@ Add Propello once and it works in Claude on the web, the Claude desktop app, the
 
 Propello is listed in Claude's directory, so you don't need a terminal, a config file, or the server address.
 
+The quickest way is to open [Propello in Claude](https://claude.ai/plugins/id/plugin_01RstJH9pK1DoDKeRb2rANxQ), add it, then select **Connect** and approve access. To find it yourself:
+
 1. In claude.ai or the Claude desktop app, select **Plugins** in the sidebar.
 
    ![The Plugins page in Claude](/docs/images/claude-1-plugins.png)

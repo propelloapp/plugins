@@ -10,7 +10,7 @@
       "name": "propello",
       "source": "./plugins/claude-directory",
       "description": "Build, preview, and publish sites and web apps on Propello. Connects to the Propello MCP server to edit files, run sandbox commands, push commits, publish or roll back live releases, change access (rotate preview tokens, set or delete preview env vars, generate random secrets without viewing them, connect or disconnect custom domains), return Propello domain purchase links (owner pays in browser), and send problem reports.",
-      "version": "0.2.8"
+      "version": "0.2.9"
     }
   ]
 }

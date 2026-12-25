@@ -30,7 +30,15 @@ In the CLI, run `/plugin` (or `/mcp`), choose Propello, and select **Authenticat
 
 ## Connector only
 
-To add only the connector, open the MCP config file and add Propello under `mcpServers`:
+To add only the connector from a terminal:
+
+```sh
+agy mcp add propello https://app.propello.app/mcp
+```
+
+Then run `/mcp` in Antigravity CLI, choose **propello**, and select **Authenticate**.
+
+Or add Propello manually under `mcpServers` in your MCP config file:
 
 - **App:** **Customizations → Installed → MCP Servers**, then **Copy Config File Path**
 - **IDE:** the agent panel's **… → MCP Servers → Manage MCP Servers → View raw config**

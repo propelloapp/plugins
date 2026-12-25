@@ -20,7 +20,7 @@ Create a Propello web app called Reading List. Let people sign in, add books, an
 
 ## Review and refine in preview
 
-> **Private development preview only:** Preview links require their temporary access token and use active workspace hours—do not share them publicly. Launch your project below when you want a live link to share.
+> **Private development preview only:** Preview links require their temporary access token—do not share them publicly. Launch your project below when you want a live link to share.
 
 1. Open the private preview link your assistant sends.
 2. Check it on both desktop and phone. For web apps, sign up with a test account, save an item, refresh the page, and test with a second account to confirm data stays private.
