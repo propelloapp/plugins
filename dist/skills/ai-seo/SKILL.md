@@ -17,7 +17,7 @@ metadata:
 >   third-party checkers this skill names from the sandbox.
 > - Where the text asks for `.agents/product-marketing.md`, use the brief in `src/data/brand.ts` (on a site) or what the
 >   owner told you.
-> - Ignore pointers to skills that aren't installed (link-building, competitors, analytics, marketing-loops).
+> - Ignore pointers to skills that aren't installed (link-building, competitors, analytics, marketing-loops, programmatic-seo).
 
 # AI SEO
 
@@ -446,5 +446,5 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 
 ## Related Skills
 
-- **seo-audit**: For traditional technical and on-page SEO audits; **link-building** for earning links and mentions on the third-party pages AI engines cite
+- **seo-audit**: For traditional technical and on-page SEO audits
 - **schema**: For implementing structured data that helps AI understand your content

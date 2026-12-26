@@ -8,4 +8,4 @@
 > - Where the text asks for `.agents/product-marketing.md`, use the brief in `src/data/brand.ts` (on a site) or what the
 >   owner told you.
 > - Lighthouse is already part of `propello check`: don't `npx lighthouse`. Ignore pointers to skills that aren't
->   installed (link-building, marketing-loops).
+>   installed (link-building, marketing-loops, programmatic-seo, site-architecture).

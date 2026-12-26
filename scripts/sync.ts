@@ -159,6 +159,17 @@ function escapeBareAtMentions(md: string): string {
     .join("\n");
 }
 
+/** Applies exact-once string replacements to a vendored file, failing the build if a pattern drifts. */
+function applyReplacements(name: string, file: string, md: string, pairs: [string, string][] = []): string {
+  let out = md;
+  for (const [from, to] of pairs) {
+    const hits = out.split(from).length - 1;
+    if (hits !== 1) errors.push(`${name}/${file}: replacement "${from}" matches ${hits} times, not 1 (scripts/sources.ts)`);
+    else out = out.replace(from, to);
+  }
+  return out;
+}
+
 /** Leaves out the lines of `md` that start with each of `drop`, which must match exactly one line each. */
 function dropLines(name: string, md: string, drop: string[] = []): string {
   const lines = md.split("\n");
@@ -203,7 +214,9 @@ for (const [name, src] of Object.entries(SOURCES)) {
     const cleanBlock = buildFrontmatter(fields, parsed.metadata, src.license);
     const prefaceBody = readFileSync(prefacePath, "utf8").trim();
     const preface = prefaceBody ? `${PREFACE_HEADER}\n>\n${prefaceBody}` : PREFACE_HEADER;
-    const upstreamBody = escapeBareAtMentions(dropLines(name, upstream.slice(parsed.block.length), src.drop));
+    const upstreamBody = escapeBareAtMentions(
+      applyReplacements(name, "SKILL.md", dropLines(name, upstream.slice(parsed.block.length), src.drop), src.replace?.["SKILL.md"]),
+    );
     prefaces.set(name, { preface, upstreamBody });
     files["SKILL.md"] = `${cleanBlock}\n${preface}\n${upstreamBody}`;
     const skipped = SKIPPED_VENDORED_REFS[name];
@@ -211,7 +224,10 @@ for (const [name, src] of Object.entries(SOURCES)) {
       if (!f.endsWith(".md")) continue;
       const rel = posix(relative(dir, f));
       if (skipped?.has(rel)) continue;
-      files[rel] = escapeBareAtMentions(stripLeadingFrontmatter(readFileSync(f, "utf8")));
+      files[rel] = escapeBareAtMentions(applyReplacements(name, rel, stripLeadingFrontmatter(readFileSync(f, "utf8")), src.replace?.[rel]));
+    }
+    for (const file of Object.keys(src.replace ?? {})) {
+      if (!Object.hasOwn(files, file)) errors.push(`${name}: replace target "${file}" does not exist (scripts/sources.ts)`);
     }
     files["LICENSE.txt"] = readFileSync(join(root, "licenses", src.licenseFile), "utf8");
   }

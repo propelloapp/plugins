@@ -27,9 +27,6 @@ line. Fix errors first.
 8. **Never commit `.dev.vars`.**
 9. **Rate-limit public forms and sign-in,** and add Turnstile to public forms (`propello-integrations`).
 
-If a finding names a helper or settings page that this app doesn't have, use the app's own session helper, and the Env
-page for keys.
-
 ## Sign-in on preview links
 
 - Test sign-in, cookies, and redirects through the link from `get_preview_url`, not the sandbox's localhost.

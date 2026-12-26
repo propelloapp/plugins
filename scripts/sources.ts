@@ -26,6 +26,8 @@ export type SkillSource =
        * scripts we don't bundle). Each must match exactly one line, so a pin bump that changes one fails the build.
        */
       drop?: string[];
+      /** Exact-once text replacements keyed by file path (e.g. inline pointers to unshipped skills). */
+      replace?: Record<string, [string, string][]>;
     };
 
 const own: SkillSource = { kind: "own" };
@@ -39,7 +41,10 @@ export const SOURCES: Record<string, SkillSource> = {
 
   "seo-audit": {
     ...MARKETING, commit: "52e78c716af775e50b80f72025413872aa0b09b5",
+    description:
+      "When the user wants to audit or diagnose SEO, or asks why traffic dropped, a page won't rank, or whether a setup like canonicals, hreflang, or redirects is right: technical SEO, indexing, Google updates, on-page and titles, Core Web Vitals, local SEO. Start here when someone just says their SEO is bad. For structured data, see schema. For AI search, see ai-seo.",
     drop: ["- **link-building**:", "- **programmatic-seo**:", "- **site-architecture**:", "- **cro**:", "- **analytics**:"],
+    replace: { "references/rankings-push.md": [[" (see `cro`)", ""]] },
   },
   "ai-seo": {
     ...MARKETING, commit: "52e78c716af775e50b80f72025413872aa0b09b5",
@@ -47,6 +52,7 @@ export const SOURCES: Record<string, SkillSource> = {
       "Run `node <skill-dir>/scripts/check-ai-crawlers.mjs",
       "- **content-strategy**:", "- **competitors**:", "- **programmatic-seo**:", "- **copywriting**:", "- **lead-magnets**:",
     ],
+    replace: { "SKILL.md": [["; **link-building** for earning links and mentions on the third-party pages AI engines cite", ""]] },
   },
   schema: {
     ...MARKETING, commit: "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",

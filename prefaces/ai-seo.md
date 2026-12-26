@@ -8,4 +8,4 @@
 >   third-party checkers this skill names from the sandbox.
 > - Where the text asks for `.agents/product-marketing.md`, use the brief in `src/data/brand.ts` (on a site) or what the
 >   owner told you.
-> - Ignore pointers to skills that aren't installed (link-building, competitors, analytics, marketing-loops).
+> - Ignore pointers to skills that aren't installed (link-building, competitors, analytics, marketing-loops, programmatic-seo).

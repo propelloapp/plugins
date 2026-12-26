@@ -425,5 +425,5 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 
 ## Related Skills
 
-- **seo-audit**: For traditional technical and on-page SEO audits; **link-building** for earning links and mentions on the third-party pages AI engines cite
+- **seo-audit**: For traditional technical and on-page SEO audits
 - **schema**: For implementing structured data that helps AI understand your content
