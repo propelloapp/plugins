@@ -7,12 +7,10 @@ export const TOOLS = new Set([
   "create_app",
   "read_file",
   "edit_file",
-  "undo_file_edit",
   "exec",
   "repl_eval",
   "git_commit",
   "git_push",
-  "configure_app",
   "get_preview_url",
   "restart_preview",
   "rotate_preview_token",
@@ -27,10 +25,8 @@ export const TOOLS = new Set([
   "list_integrations",
   "list_domains",
   "search_domains",
-  "link_domain",
   "verify_domain",
   "connect_domain",
-  "get_domain_purchase_link",
   "report_problem"
 ]);
 

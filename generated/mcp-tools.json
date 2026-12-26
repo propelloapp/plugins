@@ -1904,7 +1904,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Read numbered lines from a UTF-8 text file, or list entries in a directory (omit `path` or pass `\".\"` for the repo root) inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `\"mixed\"`). Use `offset` and `limit` for large files or directories.",
+    "description": "Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `\"mixed\"`). Page through large files with `offset` and `limit`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1987,34 +1987,6 @@
               ""
             ]
           }
-        },
-        "entries": {
-          "description": "Present when `path` is a directory: sorted entries (directories first, then files) for the returned slice.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "file",
-                  "dir"
-                ]
-              },
-              "size": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "name",
-              "type",
-              "size"
-            ],
-            "additionalProperties": false
-          }
         }
       },
       "required": [
@@ -2039,7 +2011,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file.",
+    "description": "Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. After an edit to `propello.json`, also returns any error in it and missing env vars.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2094,10 +2066,53 @@
         "diff": {
           "type": "string"
         },
-        "checkpointId": {
-          "description": "Recovery checkpoint for a replacement. The sandbox keeps the latest 20 per app.",
-          "type": "string",
-          "pattern": "^\\d{13}-[a-f0-9-]{36}$"
+        "propelloJson": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "description": "Why the saved file is invalid, so it can't be released until fixed. Null if it's valid.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "missingEnv": {
+              "description": "Required env vars with no value yet.",
+              "type": "object",
+              "properties": {
+                "preview": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "production": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "preview",
+                "production"
+              ],
+              "additionalProperties": false
+            },
+            "envUrl": {
+              "description": "Env page where the user enters missing values.",
+              "type": "string",
+              "format": "uri"
+            },
+            "warning": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "additionalProperties": false,
+          "description": "Only after an edit to the app's propello.json."
         }
       },
       "required": [
@@ -2105,53 +2120,6 @@
         "created",
         "replacements",
         "diff"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "undo_file_edit",
-    "scope": "apps:write",
-    "annotations": {
-      "title": "Undo file edit",
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "idempotentHint": true,
-      "openWorldHint": false
-    },
-    "description": "Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases.",
-    "inputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "appId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        },
-        "checkpointId": {
-          "type": "string",
-          "pattern": "^\\d{13}-[a-f0-9-]{36}$",
-          "description": "Checkpoint ID returned by edit_file for the same app."
-        }
-      },
-      "required": [
-        "appId",
-        "checkpointId"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path"
       ],
       "additionalProperties": false
     }
@@ -2430,960 +2398,6 @@
       "required": [
         "sha",
         "branch"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "configure_app",
-    "scope": "apps:write",
-    "annotations": {
-      "title": "Configure app",
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "idempotentHint": true,
-      "openWorldHint": false
-    },
-    "description": "Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures.",
-    "inputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "appId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        },
-        "env": {
-          "description": "Full `env` section (`required` and `optional` lists with reasons).",
-          "type": "object",
-          "properties": {
-            "required": {
-              "maxItems": 100,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "name",
-                  "reason"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "optional": {
-              "maxItems": 100,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "name",
-                  "reason"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": [
-            "required",
-            "optional"
-          ],
-          "additionalProperties": false
-        },
-        "integrations": {
-          "description": "Full `integrations` list (each entry with a reason).",
-          "maxItems": 30,
-          "type": "array",
-          "items": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "binding": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  },
-                  "type": {
-                    "type": "string",
-                    "const": "d1"
-                  },
-                  "migrationsDir": {
-                    "default": "migrations",
-                    "type": "string",
-                    "maxLength": 240,
-                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                  }
-                },
-                "required": [
-                  "binding",
-                  "reason",
-                  "type"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "binding": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  },
-                  "type": {
-                    "type": "string",
-                    "const": "r2"
-                  }
-                },
-                "required": [
-                  "binding",
-                  "reason",
-                  "type"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "binding": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  },
-                  "type": {
-                    "type": "string",
-                    "const": "ratelimit"
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "period": {
-                    "anyOf": [
-                      {
-                        "type": "number",
-                        "const": 10
-                      },
-                      {
-                        "type": "number",
-                        "const": 60
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "binding",
-                  "reason",
-                  "type",
-                  "limit",
-                  "period"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "secret"
-                  },
-                  "name": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "type",
-                  "name",
-                  "reason"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "turnstile"
-                  },
-                  "siteKeyEnv": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "secretEnv": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "type",
-                  "siteKeyEnv",
-                  "secretEnv",
-                  "reason"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          }
-        },
-        "release": {
-          "description": "Full ordered `release` step list (each step with an id and reason).",
-          "minItems": 1,
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  },
-                  "run": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
-                  },
-                  "artifact": {
-                    "type": "string",
-                    "maxLength": 240,
-                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                  },
-                  "report": {
-                    "type": "string",
-                    "maxLength": 240,
-                    "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                  },
-                  "timeoutSeconds": {
-                    "type": "integer",
-                    "minimum": 30,
-                    "maximum": 600
-                  }
-                },
-                "required": [
-                  "id",
-                  "reason",
-                  "run"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 300
-                  },
-                  "job": {
-                    "type": "string",
-                    "maxLength": 240,
-                    "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
-                  }
-                },
-                "required": [
-                  "id",
-                  "reason",
-                  "job"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "use": {
-                        "type": "string",
-                        "const": "d1.migrate"
-                      },
-                      "with": {
-                        "type": "object",
-                        "properties": {
-                          "binding": {
-                            "type": "string",
-                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                          }
-                        },
-                        "required": [
-                          "binding"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "use",
-                      "with"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "use": {
-                        "type": "string",
-                        "const": "deploy.candidate"
-                      },
-                      "with": {
-                        "type": "object",
-                        "properties": {},
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "use"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "use": {
-                        "type": "string",
-                        "const": "smoke"
-                      },
-                      "with": {
-                        "type": "object",
-                        "properties": {
-                          "paths": {
-                            "minItems": 1,
-                            "maxItems": 10,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "maxLength": 240,
-                              "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
-                            }
-                          }
-                        },
-                        "required": [
-                          "paths"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "use",
-                      "with"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "use": {
-                        "type": "string",
-                        "const": "switch"
-                      },
-                      "with": {
-                        "type": "object",
-                        "properties": {},
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "use"
-                    ],
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      "required": [
-        "appId"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "contract": {
-          "type": "object",
-          "properties": {
-            "schema": {
-              "type": "number",
-              "const": 1
-            },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "site",
-                "app"
-              ]
-            },
-            "env": {
-              "type": "object",
-              "properties": {
-                "required": {
-                  "maxItems": 100,
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "reason"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "optional": {
-                  "maxItems": 100,
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "reason"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": [
-                "required",
-                "optional"
-              ],
-              "additionalProperties": false
-            },
-            "integrations": {
-              "maxItems": 30,
-              "type": "array",
-              "items": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "binding": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "type": {
-                        "type": "string",
-                        "const": "d1"
-                      },
-                      "migrationsDir": {
-                        "default": "migrations",
-                        "type": "string",
-                        "maxLength": 240,
-                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                      }
-                    },
-                    "required": [
-                      "binding",
-                      "reason",
-                      "type",
-                      "migrationsDir"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "binding": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "type": {
-                        "type": "string",
-                        "const": "r2"
-                      }
-                    },
-                    "required": [
-                      "binding",
-                      "reason",
-                      "type"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "binding": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "type": {
-                        "type": "string",
-                        "const": "ratelimit"
-                      },
-                      "limit": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      },
-                      "period": {
-                        "anyOf": [
-                          {
-                            "type": "number",
-                            "const": 10
-                          },
-                          {
-                            "type": "number",
-                            "const": 60
-                          }
-                        ]
-                      }
-                    },
-                    "required": [
-                      "binding",
-                      "reason",
-                      "type",
-                      "limit",
-                      "period"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string",
-                        "const": "secret"
-                      },
-                      "name": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "name",
-                      "reason"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string",
-                        "const": "turnstile"
-                      },
-                      "siteKeyEnv": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "secretEnv": {
-                        "type": "string",
-                        "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "siteKeyEnv",
-                      "secretEnv",
-                      "reason"
-                    ],
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            },
-            "release": {
-              "minItems": 1,
-              "maxItems": 20,
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "run": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "artifact": {
-                        "type": "string",
-                        "maxLength": 240,
-                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                      },
-                      "report": {
-                        "type": "string",
-                        "maxLength": 240,
-                        "pattern": "^[a-z0-9_.-]+(?:\\/[a-z0-9_.-]+)*$"
-                      },
-                      "timeoutSeconds": {
-                        "type": "integer",
-                        "minimum": 30,
-                        "maximum": 600
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "run"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "minLength": 10,
-                        "maxLength": 300
-                      },
-                      "job": {
-                        "type": "string",
-                        "maxLength": 240,
-                        "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "reason",
-                      "job"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                          },
-                          "reason": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 300
-                          },
-                          "use": {
-                            "type": "string",
-                            "const": "d1.migrate"
-                          },
-                          "with": {
-                            "type": "object",
-                            "properties": {
-                              "binding": {
-                                "type": "string",
-                                "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
-                              }
-                            },
-                            "required": [
-                              "binding"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "use",
-                          "with"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                          },
-                          "reason": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 300
-                          },
-                          "use": {
-                            "type": "string",
-                            "const": "deploy.candidate"
-                          },
-                          "with": {
-                            "type": "object",
-                            "properties": {},
-                            "additionalProperties": false
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "use"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                          },
-                          "reason": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 300
-                          },
-                          "use": {
-                            "type": "string",
-                            "const": "smoke"
-                          },
-                          "with": {
-                            "type": "object",
-                            "properties": {
-                              "paths": {
-                                "minItems": 1,
-                                "maxItems": 10,
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "maxLength": 240,
-                                  "pattern": "^\\/(?:[a-zA-Z0-9_.~-]+\\/)*[a-zA-Z0-9_.~-]*$"
-                                }
-                              }
-                            },
-                            "required": [
-                              "paths"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "use",
-                          "with"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-                          },
-                          "reason": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 300
-                          },
-                          "use": {
-                            "type": "string",
-                            "const": "switch"
-                          },
-                          "with": {
-                            "type": "object",
-                            "properties": {},
-                            "additionalProperties": false
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "reason",
-                          "use"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          },
-          "required": [
-            "schema",
-            "kind",
-            "env",
-            "integrations",
-            "release"
-          ],
-          "additionalProperties": false
-        },
-        "missingEnv": {
-          "type": "object",
-          "properties": {
-            "preview": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "production": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "required": [
-            "preview",
-            "production"
-          ],
-          "additionalProperties": false
-        },
-        "envUrl": {
-          "type": "string",
-          "format": "uri"
-        }
-      },
-      "required": [
-        "contract",
-        "missingEnv",
-        "envUrl"
       ],
       "additionalProperties": false
     }
@@ -3672,7 +2686,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned.",
+    "description": "List the app's environment variable names and whether preview and production values are set (with timestamps), plus the Env page link where the user manages production values. Values are never returned.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3784,10 +2798,15 @@
             ],
             "additionalProperties": false
           }
+        },
+        "envUrl": {
+          "type": "string",
+          "format": "uri"
         }
       },
       "required": [
-        "envVars"
+        "envVars",
+        "envUrl"
       ],
       "additionalProperties": false
     }
@@ -3802,7 +2821,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the user must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.",
+    "description": "Set a preview environment variable and restart the preview dev server. Preview only: never pass a production value or live key; the user enters those on the Env page (`envUrl` in `list_env_vars`). Platform-reserved names are refused. Use `generate_secret` for random secrets.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3820,15 +2839,6 @@
         "value": {
           "type": "string",
           "description": "Single-line value (up to 5 KB). Must not be a live credential."
-        },
-        "target": {
-          "description": "Target environment (default: \"preview\"). \"production\" or \"both\" returns the Env page link for the user.",
-          "type": "string",
-          "enum": [
-            "both",
-            "preview",
-            "production"
-          ]
         }
       },
       "required": [
@@ -3848,27 +2858,11 @@
         "updatedAt": {
           "type": "string",
           "description": "ISO 8601 UTC timestamp."
-        },
-        "target": {
-          "type": "string",
-          "enum": [
-            "both",
-            "preview",
-            "production"
-          ]
-        },
-        "warning": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "required": [
         "name",
-        "updatedAt",
-        "target",
-        "warning"
+        "updatedAt"
       ],
       "additionalProperties": false
     }
@@ -3883,7 +2877,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the user can view, set custom values for, or delete production secrets in the Propello app.",
+    "description": "Generate and store a random URL-safe base64 secret without returning it. Call once per environment so preview and production never share a value. Replaces an existing preview value; refuses if production already has one, which only the user can replace on the Env page.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3907,11 +2901,10 @@
         "target": {
           "type": "string",
           "enum": [
-            "both",
             "preview",
             "production"
           ],
-          "description": "Target environment: \"preview\", \"production\", or \"both\"."
+          "description": "Environment to generate the secret for."
         }
       },
       "required": [
@@ -3940,7 +2933,6 @@
         "target": {
           "type": "string",
           "enum": [
-            "both",
             "preview",
             "production"
           ]
@@ -3965,7 +2957,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Delete a preview environment variable value. Production values cannot be deleted via MCP—the user must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set.",
+    "description": "Delete an environment variable's preview value. Production values stay; only the user can delete those, on the Env page (`envUrl` in `list_env_vars`). Returns `deleted: false` if no preview value was set.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3979,21 +2971,11 @@
         "key": {
           "type": "string",
           "description": "Environment variable name to delete."
-        },
-        "target": {
-          "type": "string",
-          "enum": [
-            "both",
-            "preview",
-            "production"
-          ],
-          "description": "Target environment: \"preview\" deletes the preview value; \"production\" or \"both\" returns the Env page link for the user."
         }
       },
       "required": [
         "appId",
-        "key",
-        "target"
+        "key"
       ],
       "additionalProperties": false
     },
@@ -4025,7 +3007,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`.",
+    "description": "Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: follow it with `release_status` and `waitSeconds` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4085,7 +3067,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Inspect one release in full (with `releaseId`) including status, steps, migrations, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list compact summaries of the latest 50 releases.",
+    "description": "Inspect one release in full (with `releaseId`): status, steps, migrations, blockers, warnings, confirmation link, and rollback options if superseded. Pass `waitSeconds` to wait for an in-progress release instead of polling. Omit `releaseId` to list compact summaries of the latest releases.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -4097,8 +3079,20 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*$"
         },
         "releaseId": {
-          "description": "Release id to inspect in full. Omit to list compact summaries of the latest 50 releases newest-first.",
+          "description": "Release id to inspect in full. Omit to list compact summaries, newest first.",
           "type": "string"
+        },
+        "waitSeconds": {
+          "description": "With `releaseId`: wait up to this long for the release to settle before returning (default: 0, max: 45). Returns at once if it has settled.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "limit": {
+          "description": "Without `releaseId`: how many releases to list (default: 10, max: 50).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
         }
       },
       "required": [
@@ -5108,7 +4102,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the user can decide whether to restore data.",
+    "description": "Redeploy a superseded release's code artifact as a new release. Returns the new release's id: follow that one with `release_status`, not the id you passed. If breaking migrations came after the target, it is refused with the Releases page link so the user can decide whether to restore data.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5135,7 +4129,8 @@
       "type": "object",
       "properties": {
         "releaseId": {
-          "type": "string"
+          "type": "string",
+          "description": "Id of the new rollback release."
         },
         "status": {
           "type": "string"
@@ -5269,15 +4264,14 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "List the account's custom domains and those of apps shared with the user (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page.",
+    "description": "List the account's custom domains and those of apps shared with the user (omit `hostname`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
-        "domainId": {
-          "description": "Domain id to inspect with live DNS setup instructions. Omit to list all domains.",
-          "type": "string",
-          "minLength": 1
+        "hostname": {
+          "description": "Hostname to inspect with live DNS setup instructions. Omit to list all domains.",
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -5803,7 +4797,7 @@
       "idempotentHint": true,
       "openWorldHint": true
     },
-    "description": "Search domain availability and yearly USD pricing for a brand name (e.g., \"acme\") or full hostname (e.g., \"acme.com\"). Use `get_domain_purchase_link` to get a pre-filled Propello dashboard link for an available domain.",
+    "description": "Search domain availability and yearly USD pricing for a brand name (e.g., \"acme\") or full hostname (e.g., \"acme.com\"). Each available offer has a `purchaseUrl` where the user confirms the price and buys it in the browser. Never collect address, phone, or payment details in chat.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -5813,6 +4807,13 @@
           "minLength": 1,
           "maxLength": 253,
           "description": "Brand name or domain to search (e.g., \"acme\" or \"acme.com\")."
+        },
+        "appId": {
+          "description": "Paid app to connect the domain to once bought. Checks the app can take a domain and adds it to each `purchaseUrl`.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
         }
       },
       "required": [
@@ -5849,13 +4850,26 @@
                     "type": "null"
                   }
                 ]
+              },
+              "purchaseUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Page where the user buys it. Null when not available."
               }
             },
             "required": [
               "hostname",
               "available",
               "premium",
-              "priceCents"
+              "priceCents",
+              "purchaseUrl"
             ],
             "additionalProperties": false
           }
@@ -5867,366 +4881,6 @@
       },
       "required": [
         "offers",
-        "domainsUrl"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "link_domain",
-    "scope": "apps:write",
-    "annotations": {
-      "title": "Link owned domain",
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": true
-    },
-    "description": "Link a domain the user already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`.",
-    "inputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "hostname": {
-          "description": "Domain already owned by the user (e.g., \"example.com\" or \"shop.example.com\").",
-          "type": "string"
-        },
-        "appId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        }
-      },
-      "required": [
-        "hostname",
-        "appId"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "domain": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "hostname": {
-              "type": "string"
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "purchased",
-                "linked"
-              ]
-            },
-            "appId": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "appName": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "registration": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "awaiting_payment",
-                    "registering",
-                    "registered",
-                    "failed"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "connection": {
-              "type": "string",
-              "enum": [
-                "none",
-                "pending",
-                "active",
-                "failed"
-              ]
-            },
-            "verified": {
-              "type": "boolean"
-            },
-            "ownershipRecord": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    },
-                    "ttl": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "name",
-                    "value"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "monitorMessage": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "dnsRecords": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "value": {
-                    "type": "string"
-                  },
-                  "ttl": {
-                    "type": [
-                      "number",
-                      "null"
-                    ]
-                  }
-                },
-                "required": [
-                  "type",
-                  "name",
-                  "value"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "expiresAt": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "description": "ISO 8601 UTC timestamp."
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "autoRenew": {
-              "type": "boolean"
-            },
-            "priceCents": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "error": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "createdAt": {
-              "type": "string",
-              "description": "ISO 8601 UTC timestamp."
-            },
-            "mine": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "id",
-            "hostname",
-            "source",
-            "appId",
-            "appName",
-            "registration",
-            "connection",
-            "verified",
-            "ownershipRecord",
-            "monitorMessage",
-            "dnsRecords",
-            "expiresAt",
-            "autoRenew",
-            "priceCents",
-            "error",
-            "createdAt",
-            "mine"
-          ],
-          "additionalProperties": false
-        },
-        "warnings": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "instructions": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "provider": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "detected": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "detected"
-                  ],
-                  "additionalProperties": false
-                },
-                "apex": {
-                  "type": "boolean"
-                },
-                "records": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      },
-                      "ttl": {
-                        "type": [
-                          "number",
-                          "null"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "name",
-                      "value"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "quirks": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "dashboardUrl": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "oneClick": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "url": {
-                          "type": "string"
-                        },
-                        "width": {
-                          "type": "number"
-                        },
-                        "height": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "url",
-                        "width",
-                        "height"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "provider",
-                "apex",
-                "records",
-                "steps",
-                "quirks",
-                "dashboardUrl",
-                "oneClick"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "domainsUrl": {
-          "type": "string",
-          "format": "uri"
-        }
-      },
-      "required": [
-        "domain",
-        "warnings",
-        "instructions",
         "domainsUrl"
       ],
       "additionalProperties": false
@@ -6247,14 +4901,13 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
-        "domainId": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Id of the domain to verify."
+        "hostname": {
+          "description": "Hostname of the domain to verify (e.g., \"example.com\").",
+          "type": "string"
         }
       },
       "required": [
-        "domainId"
+        "hostname"
       ],
       "additionalProperties": false
     },
@@ -6589,15 +5242,14 @@
       "idempotentHint": true,
       "openWorldHint": true
     },
-    "description": "Connect an existing domain on the account to a paid app (`appId`), or disconnect it (`appId: null`) so the app returns to its propello.space address. Changes live production routing when the domain is active.",
+    "description": "Connect a domain the user owns, bought here or elsewhere, to a paid app with a propello.space address, or disconnect it (`appId: null`). Changes live routing if the domain is active. Returns any DNS setup left to do (one-click link, records, or an ownership TXT record); then call `verify_domain`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
-        "domainId": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Id of a domain already on the account."
+        "hostname": {
+          "description": "Domain the user owns (e.g., \"example.com\" or \"shop.example.com\").",
+          "type": "string"
         },
         "appId": {
           "anyOf": [
@@ -6615,7 +5267,7 @@
         }
       },
       "required": [
-        "domainId",
+        "hostname",
         "appId"
       ],
       "additionalProperties": false
@@ -6936,72 +5588,6 @@
       "required": [
         "domain",
         "instructions",
-        "domainsUrl"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_domain_purchase_link",
-    "scope": "apps:write",
-    "annotations": {
-      "title": "Get domain purchase link",
-      "readOnlyHint": true,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": true
-    },
-    "description": "Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello dashboard link where the owner reviews details and completes registration in the browser. Never collect personal address, phone, or payment details in chat.",
-    "inputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "hostname": {
-          "description": "Exact available domain to look up (e.g., \"acme.com\").",
-          "type": "string"
-        },
-        "appId": {
-          "description": "Optional paid app to connect the domain to once registered.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9_-]*$"
-        }
-      },
-      "required": [
-        "hostname"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "hostname": {
-          "type": "string"
-        },
-        "priceCents": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "premium": {
-          "type": "boolean"
-        },
-        "purchaseUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "domainsUrl": {
-          "type": "string",
-          "format": "uri"
-        }
-      },
-      "required": [
-        "hostname",
-        "priceCents",
-        "premium",
-        "purchaseUrl",
         "domainsUrl"
       ],
       "additionalProperties": false

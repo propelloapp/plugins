@@ -9,32 +9,28 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `get_skill` | `apps:read` | read-only, idempotent | Fallback for clients that don't load MCP skills (`skill://<name>/SKILL.md`) natively. List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`). |
 | `list_apps` | `apps:read` | read-only, idempotent | List the apps the signed-in user made or that are shared with them (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan. |
 | `create_app` | `apps:write` | writes | Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `list_apps` with `appId` until status is "running", then call `get_context`. |
-| `read_file` | `apps:write` | read-only, idempotent | Read numbered lines from a UTF-8 text file, or list entries in a directory (omit `path` or pass `"."` for the repo root) inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Use `offset` and `limit` for large files or directories. |
-| `edit_file` | `apps:write` | writes | Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. |
-| `undo_file_edit` | `apps:write` | writes, destructive, idempotent | Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases. |
+| `read_file` | `apps:write` | read-only, idempotent | Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`. |
+| `edit_file` | `apps:write` | writes | Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. After an edit to `propello.json`, also returns any error in it and missing env vars. |
 | `exec` | `apps:write` | writes, destructive, open-world | Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work. |
 | `repl_eval` | `apps:write` | writes, destructive, open-world | Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: state stays between calls. Returns stdout, stderr, last expression value, and errors. Pass `stop: true` to end the session. Use `exec` for shell, git, and pnpm commands. |
 | `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. |
 | `git_push` | `apps:write` | writes, idempotent | Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed. |
-| `configure_app` | `apps:write` | writes, destructive, idempotent | Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures. |
 | `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL and status, starting a stopped dev server. The link carries a temporary `?pt=` access token. Tell the user it is for development and testing use only and not for sharing. Poll while starting; if it crashes, fix the cause and use `restart_preview`. |
 | `restart_preview` | `apps:write` | writes, destructive, open-world | Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`. |
 | `rotate_preview_token` | `apps:write` | writes, destructive | Issue a new private preview URL (for development and testing use only) and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link. |
 | `screenshot` | `apps:write` | writes, idempotent | Capture a PNG of a preview page at a viewport width, starting the dev server if needed. Use it for visual review and UI debugging, not to confirm every edit. Pass `shot` to reuse a stored image from a check report instead of taking a new one. |
-| `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
-| `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the user must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
-| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the user can view, set custom values for, or delete production secrets in the Propello app. |
-| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete a preview environment variable value. Production values cannot be deleted via MCP—the user must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set. |
-| `release` | `apps:write` | writes, open-world | Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`. |
-| `release_status` | `apps:read` | read-only, idempotent | Inspect one release in full (with `releaseId`) including status, steps, migrations, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list compact summaries of the latest 50 releases. |
-| `rollback` | `apps:write` | writes, destructive, open-world | Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the user can decide whether to restore data. |
+| `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps), plus the Env page link where the user manages production values. Values are never returned. |
+| `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Preview only: never pass a production value or live key; the user enters those on the Env page (`envUrl` in `list_env_vars`). Platform-reserved names are refused. Use `generate_secret` for random secrets. |
+| `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret without returning it. Call once per environment so preview and production never share a value. Replaces an existing preview value; refuses if production already has one, which only the user can replace on the Env page. |
+| `delete_env_var` | `apps:write` | writes, destructive, idempotent | Delete an environment variable's preview value. Production values stay; only the user can delete those, on the Env page (`envUrl` in `list_env_vars`). Returns `deleted: false` if no preview value was set. |
+| `release` | `apps:write` | writes, open-world | Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: follow it with `release_status` and `waitSeconds` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`. |
+| `release_status` | `apps:read` | read-only, idempotent | Inspect one release in full (with `releaseId`): status, steps, migrations, blockers, warnings, confirmation link, and rollback options if superseded. Pass `waitSeconds` to wait for an in-progress release instead of polling. Omit `releaseId` to list compact summaries of the latest releases. |
+| `rollback` | `apps:write` | writes, destructive, open-world | Redeploy a superseded release's code artifact as a new release. Returns the new release's id: follow that one with `release_status`, not the id you passed. If breaking migrations came after the target, it is refused with the Releases page link so the user can decide whether to restore data. |
 | `list_integrations` | `apps:read` | read-only, idempotent | List the app's platform integrations with their propello.json reasons, provisioning state, and whether the live release binds them, plus the Integrations page link. Removing an unbound resource is done there by the user. |
-| `list_domains` | `apps:read` | read-only, idempotent | List the account's custom domains and those of apps shared with the user (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page. |
-| `search_domains` | `apps:read` | read-only, idempotent, open-world | Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `get_domain_purchase_link` to get a pre-filled Propello dashboard link for an available domain. |
-| `link_domain` | `apps:write` | writes, open-world | Link a domain the user already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`. |
+| `list_domains` | `apps:read` | read-only, idempotent | List the account's custom domains and those of apps shared with the user (omit `hostname`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page. |
+| `search_domains` | `apps:read` | read-only, idempotent, open-world | Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Each available offer has a `purchaseUrl` where the user confirms the price and buys it in the browser. Never collect address, phone, or payment details in chat. |
 | `verify_domain` | `apps:write` | writes, idempotent, open-world | Check a linked domain's ownership TXT record or DNS configuration immediately instead of waiting for the periodic sweep. Returns the updated domain status and any remaining DNS setup instructions. |
-| `connect_domain` | `apps:write` | writes, destructive, idempotent, open-world | Connect an existing domain on the account to a paid app (`appId`), or disconnect it (`appId: null`) so the app returns to its propello.space address. Changes live production routing when the domain is active. |
-| `get_domain_purchase_link` | `apps:write` | read-only, idempotent, open-world | Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello dashboard link where the owner reviews details and completes registration in the browser. Never collect personal address, phone, or payment details in chat. |
+| `connect_domain` | `apps:write` | writes, destructive, idempotent, open-world | Connect a domain the user owns, bought here or elsewhere, to a paid app with a propello.space address, or disconnect it (`appId: null`). Changes live routing if the domain is active. Returns any DNS setup left to do (one-click link, records, or an ownership TXT record); then call `verify_domain`. |
 | `report_problem` | `apps:read` | writes, open-world | Send a bug, abuse, or security report to Propello (notifies the Propello team by email). Optionally pass `appId` when the report concerns one of the signed-in account's apps. |
 
 ## `whoami`
@@ -93,7 +89,7 @@ Create an app as a copy of the starter template. Returns immediately while its s
 - **Scope:** `apps:write`
 - **Annotations:** read-only, idempotent
 
-Read numbered lines from a UTF-8 text file, or list entries in a directory (omit `path` or pass `"."` for the repo root) inside the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Use `offset` and `limit` for large files or directories.
+Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -106,7 +102,7 @@ Read numbered lines from a UTF-8 text file, or list entries in a directory (omit
 - **Scope:** `apps:write`
 - **Annotations:** writes
 
-Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff and, for replacements, a checkpoint for `undo_file_edit`. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file.
+Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. After an edit to `propello.json`, also returns any error in it and missing env vars.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -114,17 +110,6 @@ Edit a file in the app's sandbox working copy by exact string replacement. Retur
 - `oldString` (`string`, required) — Exact text to replace. Pass "" only to create a new file (refused if a non-empty file already exists).
 - `newString` (`string`, required) — Replacement text, or full file content when creating a new file.
 - `replaceAll` (`boolean`, optional) — Replace every occurrence of `oldString` instead of requiring a single unique match.
-
-## `undo_file_edit`
-
-- **Scope:** `apps:write`
-- **Annotations:** writes, destructive, idempotent
-
-Restore the sandbox file contents saved by a recent `edit_file` replacement. Refuses if the file has since changed. This does not change commits or releases.
-
-**Arguments:**
-- `appId` (`string`, required)
-- `checkpointId` (`string`, required) — Checkpoint ID returned by edit_file for the same app.
 
 ## `exec`
 
@@ -173,19 +158,6 @@ Push the app's local HEAD commit to main in its remote repository. Only fast-for
 
 **Arguments:**
 - `appId` (`string`, required)
-
-## `configure_app`
-
-- **Scope:** `apps:write`
-- **Annotations:** writes, destructive, idempotent
-
-Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures.
-
-**Arguments:**
-- `appId` (`string`, required)
-- `env` (`object`, optional) — Full `env` section (`required` and `optional` lists with reasons).
-- `integrations` (`array`, optional) — Full `integrations` list (each entry with a reason).
-- `release` (`array`, optional) — Full ordered `release` step list (each step with an id and reason).
 
 ## `get_preview_url`
 
@@ -237,7 +209,7 @@ Capture a PNG of a preview page at a viewport width, starting the dev server if 
 - **Scope:** `apps:read`
 - **Annotations:** read-only, idempotent
 
-List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned.
+List the app's environment variable names and whether preview and production values are set (with timestamps), plus the Env page link where the user manages production values. Values are never returned.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -247,45 +219,43 @@ List the app's environment variable names and whether preview and production val
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent
 
-Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the user must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets.
+Set a preview environment variable and restart the preview dev server. Preview only: never pass a production value or live key; the user enters those on the Env page (`envUrl` in `list_env_vars`). Platform-reserved names are refused. Use `generate_secret` for random secrets.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name (uppercase letters, digits, underscores).
 - `value` (`string`, required) — Single-line value (up to 5 KB). Must not be a live credential.
-- `target` (`"both"` \| `"preview"` \| `"production"`, optional) — Target environment (default: "preview"). "production" or "both" returns the Env page link for the user.
 
 ## `generate_secret`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive
 
-Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the user can view, set custom values for, or delete production secrets in the Propello app.
+Generate and store a random URL-safe base64 secret without returning it. Call once per environment so preview and production never share a value. Replaces an existing preview value; refuses if production already has one, which only the user can replace on the Env page.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name to generate.
 - `length` (`integer`, optional) — Secret length in characters (default: 32, range: 16-256).
-- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview", "production", or "both".
+- `target` (`"preview"` \| `"production"`, required) — Environment to generate the secret for.
 
 ## `delete_env_var`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent
 
-Delete a preview environment variable value. Production values cannot be deleted via MCP—the user must delete them in the Propello app (targeting production or both returns the Env page link). Returns `deleted: false` if no preview value was set.
+Delete an environment variable's preview value. Production values stay; only the user can delete those, on the Env page (`envUrl` in `list_env_vars`). Returns `deleted: false` if no preview value was set.
 
 **Arguments:**
 - `appId` (`string`, required)
 - `key` (`string`, required) — Environment variable name to delete.
-- `target` (`"both"` \| `"preview"` \| `"production"`, required) — Target environment: "preview" deletes the preview value; "production" or "both" returns the Env page link for the user.
 
 ## `release`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, open-world
 
-Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: poll `release_status` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`.
+Start releasing a pushed commit (default: latest on main) through the app's pipeline. Returns immediately: follow it with `release_status` and `waitSeconds` until it settles. If it stops at `needs_confirmation`, give the user its `confirmationUrl`.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -296,18 +266,20 @@ Start releasing a pushed commit (default: latest on main) through the app's pipe
 - **Scope:** `apps:read`
 - **Annotations:** read-only, idempotent
 
-Inspect one release in full (with `releaseId`) including status, steps, migrations, blockers, warnings, confirmation link, and rollback options for superseded releases; or omit `releaseId` to list compact summaries of the latest 50 releases.
+Inspect one release in full (with `releaseId`): status, steps, migrations, blockers, warnings, confirmation link, and rollback options if superseded. Pass `waitSeconds` to wait for an in-progress release instead of polling. Omit `releaseId` to list compact summaries of the latest releases.
 
 **Arguments:**
 - `appId` (`string`, required)
-- `releaseId` (`string`, optional) — Release id to inspect in full. Omit to list compact summaries of the latest 50 releases newest-first.
+- `releaseId` (`string`, optional) — Release id to inspect in full. Omit to list compact summaries, newest first.
+- `waitSeconds` (`integer`, optional) — With `releaseId`: wait up to this long for the release to settle before returning (default: 0, max: 45). Returns at once if it has settled.
+- `limit` (`integer`, optional) — Without `releaseId`: how many releases to list (default: 10, max: 50).
 
 ## `rollback`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, open-world
 
-Redeploy a superseded release's code artifact. Poll `release_status` to follow progress. If breaking migrations came after the target release, code-only rollback is refused with the Releases page link so the user can decide whether to restore data.
+Redeploy a superseded release's code artifact as a new release. Returns the new release's id: follow that one with `release_status`, not the id you passed. If breaking migrations came after the target, it is refused with the Releases page link so the user can decide whether to restore data.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -328,31 +300,21 @@ List the app's platform integrations with their propello.json reasons, provision
 - **Scope:** `apps:read`
 - **Annotations:** read-only, idempotent
 
-List the account's custom domains and those of apps shared with the user (omit `domainId`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page.
+List the account's custom domains and those of apps shared with the user (omit `hostname`), or inspect one domain with live DNS setup instructions (provider, records, steps, and one-click Domain Connect link when pending). Renewals and removal are done by the user on the Domains page.
 
 **Arguments:**
-- `domainId` (`string`, optional) — Domain id to inspect with live DNS setup instructions. Omit to list all domains.
+- `hostname` (`string`, optional) — Hostname to inspect with live DNS setup instructions. Omit to list all domains.
 
 ## `search_domains`
 
 - **Scope:** `apps:read`
 - **Annotations:** read-only, idempotent, open-world
 
-Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Use `get_domain_purchase_link` to get a pre-filled Propello dashboard link for an available domain.
+Search domain availability and yearly USD pricing for a brand name (e.g., "acme") or full hostname (e.g., "acme.com"). Each available offer has a `purchaseUrl` where the user confirms the price and buys it in the browser. Never collect address, phone, or payment details in chat.
 
 **Arguments:**
 - `query` (`string`, required) — Brand name or domain to search (e.g., "acme" or "acme.com").
-
-## `link_domain`
-
-- **Scope:** `apps:write`
-- **Annotations:** writes, open-world
-
-Link a domain the user already owns to a paid app (Launch or Launch Pro with a propello.space address). Returns the domain record plus DNS setup instructions (one-click provider link or records to add, or an ownership TXT record if needed). Follow up with `verify_domain`.
-
-**Arguments:**
-- `hostname` (`string`, required) — Domain already owned by the user (e.g., "example.com" or "shop.example.com").
-- `appId` (`string`, required)
+- `appId` (`string`, optional) — Paid app to connect the domain to once bought. Checks the app can take a domain and adds it to each `purchaseUrl`.
 
 ## `verify_domain`
 
@@ -362,29 +324,18 @@ Link a domain the user already owns to a paid app (Launch or Launch Pro with a p
 Check a linked domain's ownership TXT record or DNS configuration immediately instead of waiting for the periodic sweep. Returns the updated domain status and any remaining DNS setup instructions.
 
 **Arguments:**
-- `domainId` (`string`, required) — Id of the domain to verify.
+- `hostname` (`string`, required) — Hostname of the domain to verify (e.g., "example.com").
 
 ## `connect_domain`
 
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, idempotent, open-world
 
-Connect an existing domain on the account to a paid app (`appId`), or disconnect it (`appId: null`) so the app returns to its propello.space address. Changes live production routing when the domain is active.
+Connect a domain the user owns, bought here or elsewhere, to a paid app with a propello.space address, or disconnect it (`appId: null`). Changes live routing if the domain is active. Returns any DNS setup left to do (one-click link, records, or an ownership TXT record); then call `verify_domain`.
 
 **Arguments:**
-- `domainId` (`string`, required) — Id of a domain already on the account.
+- `hostname` (`string`, required) — Domain the user owns (e.g., "example.com" or "shop.example.com").
 - `appId` (`any`, required) — Paid app id to connect the domain to, or null to disconnect it.
-
-## `get_domain_purchase_link`
-
-- **Scope:** `apps:write`
-- **Annotations:** read-only, idempotent, open-world
-
-Check live availability and yearly USD price for a domain (and verify app eligibility if `appId` is given), then return a pre-filled Propello dashboard link where the owner reviews details and completes registration in the browser. Never collect personal address, phone, or payment details in chat.
-
-**Arguments:**
-- `hostname` (`string`, required) — Exact available domain to look up (e.g., "acme.com").
-- `appId` (`string`, optional) — Optional paid app to connect the domain to once registered.
 
 ## `report_problem`
 

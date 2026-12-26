@@ -8,9 +8,22 @@ metadata:
 # Integrations on Propello
 
 An app gets things in two ways: resources Propello creates and binds for it, and services the owner has their own
-account with. Both are declared in `propello.json` with `configure_app`, and every entry needs a `reason` the owner will
-understand ("Stores sign-ups from the contact form"). Each section you pass replaces the whole section, so include the
-entries already there.
+account with. Both are declared in `propello.json`. Change it with `edit_file` like any other file, and leave the entries
+already there. Every entry needs a `reason` (10 to 300 characters) the owner will understand:
+
+```json
+"env": {
+  "required": [{ "name": "STRIPE_SECRET_KEY", "reason": "Takes payments at checkout" }],
+  "optional": []
+},
+"integrations": [
+  { "type": "d1", "binding": "DB", "migrationsDir": "migrations", "reason": "Stores sign-ups from the contact form" },
+  { "type": "ratelimit", "binding": "FORM_LIMIT", "limit": 5, "period": 60, "reason": "Stops spam on the contact form" }
+]
+```
+
+`edit_file` then returns `propelloJson`: `error` if the file isn't valid, else `missingEnv` and the Env page link. An
+invalid file is still saved, so a change can take several edits. Fix any `error` before you commit: a release refuses it.
 
 ## Resources Propello manages
 
@@ -22,7 +35,7 @@ entries already there.
 | `turnstile` | `{ type: "turnstile", siteKeyEnv, secretEnv, reason }` | Bot protection for forms, one per app. Verify the token on the server. |
 | `secret` | `{ type: "secret", name, reason }` | A random production secret, generated on release (signing keys, `AUTH_SECRET`). |
 
-1. Declare it with `configure_app`. This needs no approval.
+1. Declare it in `integrations`. This needs no approval.
 2. Bind it under the same name in the app's local runtime config, and read it from the server runtime `env`. The app's
    AGENTS.md says where both are.
 3. Commit `propello.json` together with the code that uses it.
@@ -57,7 +70,8 @@ for them.
 3. **Production keys are entered by the owner** on the Env page. You can't set, view, or delete them. Never ask for a live
    key in chat.
 4. **For random values** such as a signing secret, use `generate_secret`, once with `target: "preview"` and once with
-   `target: "production"`, so the two never share a value.
+   `target: "production"`, so the two never share a value. It won't replace a production value that's already set. Only
+   the owner can, on the Env page.
 
 `list_env_vars` shows which values are set. `list_integrations` shows what is declared, created, and bound.
 

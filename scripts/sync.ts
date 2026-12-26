@@ -270,7 +270,7 @@ for (const [path, text] of ownText) {
   for (const span of text.matchAll(/`([^`\n]+)`/g)) {
     for (const word of span[1]!.matchAll(/(?<![\w./-])([a-z]+(?:_[a-z]+)+)(?![\w./-])/g)) {
       const w = word[1]!;
-      if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate)_/.test(w) && !TOOLS.has(w)) errors.push(`${path}: names \`${w}\`, which isn't a Propello tool`);
+      if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate|link|search|verify|connect)_/.test(w) && !TOOLS.has(w)) errors.push(`${path}: names \`${w}\`, which isn't a Propello tool`);
     }
     for (const prim of span[1]!.matchAll(/(?<![\w./-])((?:d1|r2|kv|deploy)\.[a-z][a-z0-9._-]*)(?![\w./-])/g)) {
       const p = prim[1]!;
@@ -394,12 +394,12 @@ Then open \`/mcp\` to connect Propello.
 This plugin connects to the hosted Propello MCP server at \`${MCP_URL}\`. After you sign in with OAuth, Claude can use its tools to read your projects and perform actions that edit code, run sandbox commands, push commits, publish or roll back live releases, change access, delete preview environment variables, return domain purchase links, and send problem reports:
 
 - **Inspect your account and projects (read-only):** View your signed-in account and limits (\`whoami\`), list or inspect projects (\`list_apps\`), inspect project context (\`get_context\`), read workspace files (\`read_file\`), read built-in Propello guides (\`get_skill\`), list integrations (\`list_integrations\`), list environment variable names without values (\`list_env_vars\`), check release status (\`release_status\`), list custom domains (\`list_domains\`), and search domain availability and yearly pricing (\`search_domains\`).
-- **Create, edit, and run commands in a remote sandbox:** Create new sites or web apps (\`create_app\`), create or edit text files (\`edit_file\`), restore a recent edit (\`undo_file_edit\`), replace sections of \`propello.json\` (\`configure_app\`), and run shell commands (\`exec\`) or stateful Node.js scripts (\`repl_eval\`) inside the app's isolated cloud sandbox, which can modify or delete workspace files (no production credentials are present in the sandbox).
+- **Create, edit, and run commands in a remote sandbox:** Create new sites or web apps (\`create_app\`), create or edit text files, including the app configuration in \`propello.json\` (\`edit_file\`), and run shell commands (\`exec\`) or stateful Node.js scripts (\`repl_eval\`) inside the app's isolated cloud sandbox, which can modify or delete workspace files (no production credentials are present in the sandbox).
 - **Preview and change preview access:** Open private preview URLs (\`get_preview_url\`), capture preview screenshots (\`screenshot\`), restart the preview dev server—optionally with a custom dev command (\`restart_preview\`), and change preview access by revoking older preview links and cookies and issuing a new access token (\`rotate_preview_token\`).
-- **Manage preview env vars and generate secrets:** Set or overwrite preview environment variables (\`set_env_var\`), delete preview environment variables (\`delete_env_var\`), and generate random secrets for preview, production, or both without ever viewing or returning the values (\`generate_secret\`; replaces any existing value for that target and syncs immediately). MCP cannot set, view, or delete production secrets or env vars—the owner must go to the Propello app to set, view, or delete them (targeting production with \`set_env_var\` or \`delete_env_var\` returns the Env page link).
+- **Manage preview env vars and generate secrets:** Set or overwrite preview environment variables (\`set_env_var\`), delete preview environment variables (\`delete_env_var\`), and generate random secrets for preview or production without ever viewing or returning the values (\`generate_secret\`; replaces an existing preview value, but never an existing production one). MCP cannot set, view, or delete production secrets or env vars—the owner must go to the Propello app to set, view, or delete them on the Env page (\`list_env_vars\` returns the link).
 - **Commit and push code:** Stage, commit, and push workspace changes to \`main\` in your project's remote Git repository (\`git_commit\`, \`git_push\`).
 - **Publish and roll back live releases:** Start a release that builds, checks, provisions configured app resources, runs non-breaking database migrations, and **publishes** your site or web app live to the public web (\`release\`), or **roll back** by redeploying a previous release (\`rollback\`). Releases requiring owner approval pause and return a confirmation link for you to review and approve in the browser.
-- **Manage custom domains, live routing, and purchase links:** Link a domain you already own (\`link_domain\`), verify DNS or ownership TXT records—which can activate routing or trigger a live re-release when ready (\`verify_domain\`), change live production access and routing by connecting or disconnecting a custom domain on a paid app (\`connect_domain\`), and check domain availability and pricing to return a pre-filled Propello dashboard link (\`/domains?buy=…\`) where the owner reviews registrant details and pays in the browser (\`get_domain_purchase_link\`). The server never charges a payment method or collects personal address, phone, or payment details in chat.
+- **Manage custom domains, live routing, and purchase links:** Verify DNS or ownership TXT records—which can activate routing or trigger a live re-release when ready (\`verify_domain\`), change live production access and routing by connecting a domain you own to a paid app or disconnecting it (\`connect_domain\`), and check domain availability and pricing to return pre-filled Propello dashboard links (\`/domains?buy=…\`) where the owner reviews registrant details and pays in the browser (\`search_domains\`). The server never charges a payment method or collects personal address, phone, or payment details in chat.
 - **Send problem reports:** Send bug, abuse, or security reports to Propello, which notifies the Propello team by email (\`report_problem\`).
 
 ## Data & scope
@@ -466,13 +466,13 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
               description: "Edit a file in the remote sandbox and open the private preview link to verify the change.",
               prompt: "Update the homepage headline on my Propello site to 'Welcome to Our Studio' and give me the private preview link to check it.",
               tools_triggered: "get_context, read_file, edit_file, get_preview_url",
-              expected_behavior: "Reads the target file, applies an exact replacement via edit_file returning a short diff and recovery checkpoint, starts or checks the preview dev server via get_preview_url, and returns the private preview URL and status.",
+              expected_behavior: "Reads the target file, applies an exact replacement via edit_file returning a short diff, starts or checks the preview dev server via get_preview_url, and returns the private preview URL and status.",
             },
             {
               description: "List environment variable names without exposing values and enforce owner-only production secrets.",
               prompt: "List the environment variables on my Propello app, and set a production STRIPE_SECRET_KEY value for me.",
-              tools_triggered: "list_apps, list_env_vars, set_env_var",
-              expected_behavior: "Lists only variable names and presence timestamps via list_env_vars without returning secret values, refuses to accept a production secret in chat via set_env_var, and returns the Propello dashboard Env page link for the owner.",
+              tools_triggered: "list_apps, list_env_vars",
+              expected_behavior: "Lists only variable names and presence timestamps via list_env_vars without returning secret values, explains that production secrets are owner-only (set_env_var is preview-only), and returns the Propello dashboard Env page link from list_env_vars.",
             },
             {
               description: "Commit and push sandbox changes to main and start a live release.",
@@ -569,7 +569,7 @@ for (const readmePath of [`${claude}/README.md`, "plugins/antigravity/README.md"
   for (const span of text.matchAll(/`([^`\n]+)`/g)) {
     for (const word of span[1]!.matchAll(/(?<![\w./-])([a-z]+(?:_[a-z]+)+)(?![\w./-])/g)) {
       const w = word[1]!;
-      if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate)_/.test(w) && !TOOLS.has(w)) {
+      if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate|link|search|verify|connect)_/.test(w) && !TOOLS.has(w)) {
         errors.push(`${readmePath}: names \`${w}\`, which isn't a Propello tool`);
       }
     }

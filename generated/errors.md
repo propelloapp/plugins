@@ -7,7 +7,7 @@ A tool failure sets `isError` and returns an explanation as text. When the owner
   "content": [
     {
       "type": "text",
-      "text": "{\n  \"error\": \"Production credentials need the owner.\",\n  \"ownerAction\": {\n    \"what\": \"Set the required production value on the Env page.\",\n    \"url\": \"https://app.propello.app/apps/example/env\"\n  }\n}"
+      "text": "{\"error\":\"Production credentials need the owner.\",\"ownerAction\":{\"what\":\"Set the required production value on the Env page.\",\"url\":\"https://app.propello.app/apps/example/env\"}}"
     }
   ],
   "structuredContent": {

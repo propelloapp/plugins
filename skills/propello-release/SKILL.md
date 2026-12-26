@@ -14,7 +14,7 @@ any data change, a private candidate with a smoke test, and an automatic rollbac
 ## Release
 
 1. Finish the review in `propello`, then `git_commit`. `get_context` should show nothing unpushed.
-2. Call `release`, then poll `release_status` until it settles.
+2. Call `release`, then `release_status` with its `releaseId` and `waitSeconds: 45`, again until it settles.
 3. Act on the status:
 
 | Status | What to do |
@@ -48,8 +48,8 @@ step applies the pending ones. `exec "propello check --experts data"` reports `d
 
 ## Release steps
 
-`release` is an ordered list of at most 20 steps, each with an `id` and a `reason`. Change it with `configure_app`, which
-replaces the whole list. The owner confirms any change on the next release.
+`release` is an ordered list of at most 20 steps, each with an `id` and a `reason`. Change it in `propello.json` with
+`edit_file`, which returns an `error` if the file isn't valid. The owner confirms any change on the next release.
 
 - **`run`**: a command in the sandbox, with no production credentials. The build (with `artifact`) and `propello check`
   (with `report`) are `run` steps. They come before all other steps.

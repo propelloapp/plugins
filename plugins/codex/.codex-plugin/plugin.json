@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Build, preview, and publish sites and web apps on Propello.",
   "license": "MIT",
   "author": {
@@ -65,13 +65,13 @@
               "description": "Edit a file in the remote sandbox and open the private preview link to verify the change.",
               "prompt": "Update the homepage headline on my Propello site to 'Welcome to Our Studio' and give me the private preview link to check it.",
               "tools_triggered": "get_context, read_file, edit_file, get_preview_url",
-              "expected_behavior": "Reads the target file, applies an exact replacement via edit_file returning a short diff and recovery checkpoint, starts or checks the preview dev server via get_preview_url, and returns the private preview URL and status."
+              "expected_behavior": "Reads the target file, applies an exact replacement via edit_file returning a short diff, starts or checks the preview dev server via get_preview_url, and returns the private preview URL and status."
             },
             {
               "description": "List environment variable names without exposing values and enforce owner-only production secrets.",
               "prompt": "List the environment variables on my Propello app, and set a production STRIPE_SECRET_KEY value for me.",
-              "tools_triggered": "list_apps, list_env_vars, set_env_var",
-              "expected_behavior": "Lists only variable names and presence timestamps via list_env_vars without returning secret values, refuses to accept a production secret in chat via set_env_var, and returns the Propello dashboard Env page link for the owner."
+              "tools_triggered": "list_apps, list_env_vars",
+              "expected_behavior": "Lists only variable names and presence timestamps via list_env_vars without returning secret values, explains that production secrets are owner-only (set_env_var is preview-only), and returns the Propello dashboard Env page link from list_env_vars."
             },
             {
               "description": "Commit and push sandbox changes to main and start a live release.",

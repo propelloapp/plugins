@@ -9,7 +9,7 @@ Use `list_apps` to find the user's project, or `create_app` to start a new one (
 
 Call `get_context` with the app's `appId` before making changes. Changes happen in the project's remote Propello sandbox, not on the local machine.
 
-Use `read_file` and `edit_file` to inspect and update files (`undo_file_edit` restores a recent edit), `exec` and `repl_eval` to run shell commands or Node.js scripts in the remote sandbox, and `configure_app` or `list_integrations` for app configuration and integrations.
+Use `read_file` and `edit_file` to inspect and update files (including the app configuration in `propello.json`), `exec` and `repl_eval` to run shell commands or Node.js scripts in the remote sandbox, and `list_integrations` to see the app's integrations.
 
 Work in two stages:
 
@@ -20,8 +20,8 @@ Use `get_preview_url` to give the user a private preview link, and tell them it 
 
 Read the guide for the task with `get_skill`: `propello-integrations` before adding a database, storage, API key, or outside service; `propello-release` before a release, schema change, or rollback; `propello-security` before writing sign-in or code that handles user data.
 
-For environment variables and secrets, use `list_env_vars` to inspect variable names (never values), `set_env_var` and `delete_env_var` for preview values only, and `generate_secret` to generate and store random preview or production secrets without viewing them (replaces any existing value for that target and syncs immediately). MCP cannot set, view, or delete production secrets—the owner must go to the Propello app to set, view, or delete them (targeting production with `set_env_var` or `delete_env_var` returns the Env page link).
+For environment variables and secrets, use `list_env_vars` to inspect variable names (never values), `set_env_var` and `delete_env_var` for preview values only, and `generate_secret` to generate and store random preview or production secrets without viewing them (replaces an existing preview value, but never an existing production one). MCP cannot set, view, or delete production secrets—the owner must go to the Propello app to set, view, or delete them on the Env page (`list_env_vars` returns the link).
 
-For custom domains, use `list_domains`, `search_domains`, `link_domain`, `verify_domain`, `connect_domain` (connects or disconnects a domain on a paid app, changing live production access and routing), and `get_domain_purchase_link` (checks availability and pricing and returns a pre-filled Propello dashboard purchase link where the owner pays in the browser; never collect personal contact or payment details in chat).
+For custom domains, use `list_domains`, `verify_domain`, `connect_domain` (connects a domain the user owns to a paid app or disconnects it, changing live production access and routing), and `search_domains` (checks availability and pricing and returns pre-filled Propello dashboard purchase links where the owner pays in the browser; never collect personal contact or payment details in chat).
 
 When the user asks to go live, use `release` and track progress with `release_status` (or `rollback` to redeploy an earlier release). Use `report_problem` to send bug, abuse, or security reports to Propello. Whenever a tool returns a dashboard, confirmation, or purchase link for the owner, share that link and wait for them to complete it.
