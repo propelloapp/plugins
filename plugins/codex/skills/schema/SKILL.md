@@ -2,7 +2,7 @@
 name: schema
 description: "When the user wants to add, fix, or validate schema markup (JSON-LD), or asks which type fits a page or whether some markup is allowed: product, review, recipe, FAQ, rich result eligibility (FAQ no longer earns Google rich results), Search Console errors. For broader SEO, see seo-audit. For AI search, see ai-seo."
 metadata:
-  version: 2.0.5
+  version: "2.0.5"
 ---
 
 > **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.
@@ -10,7 +10,9 @@ metadata:
 > - Write JSON-LD as a `<script type="application/ld+json">` in the page or layout head, from the facts in
 >   `src/data/brand.ts` and `src/data/site.ts`. Keep it true to what the page shows, and escape `<`
 >   (`JSON.stringify(data).replaceAll("<", "\\u003c")`) to prevent `</script>` breakout.
-> - `exec "propello check --experts geo"` validates it on every page (`geo/jsonld-*`); run it again after a change.
+> - `exec "propello check --experts geo"` validates it on every page (`geo/jsonld-*`).
+> - Where the text asks for `.agents/product-marketing.md`, use the brief in `src/data/brand.ts` (on a site) or what the
+>   owner told you.
 
 # Schema Markup
 
@@ -194,5 +196,3 @@ You can combine multiple schema types on one page using `@graph`:
 
 - **seo-audit**: For overall SEO including schema review
 - **ai-seo**: For AI search optimization (schema helps AI understand content)
-- **programmatic-seo**: For templated schema at scale
-- **site-architecture**: For breadcrumb structure and navigation schema planning

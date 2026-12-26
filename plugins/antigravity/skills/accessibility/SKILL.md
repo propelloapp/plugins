@@ -4,7 +4,7 @@ description: "Audit and improve web accessibility following WCAG 2.2 guidelines.
 license: MIT
 metadata:
   author: web-quality-skills
-  version: 2.0
+  version: "2.0"
 ---
 
 > **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.
@@ -15,6 +15,8 @@ metadata:
 > - Fix shared things once: colors and focus styles in the design tokens (`src/styles/global.css` on a site), the
 >   header, footer and layout components. Contrast findings come from the designer expert (`--experts designer`).
 > - Check by keyboard with `agent-browser` (see its skill) and look with `screenshot` at 390 and 1440 wide.
+> - The Chrome DevTools MCP tools named below (`lighthouse_audit`, `take_snapshot`) aren't available. Use the check above,
+>   `agent-browser snapshot`, and `screenshot` instead.
 
 # Accessibility (a11y)
 
@@ -468,6 +470,5 @@ See the [screen reader commands reference](references/A11Y-PATTERNS.md#screen-re
 - [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/)
 - [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)
 - [Deque axe Rules](https://dequeuniversity.com/rules/axe/)
-- [Web Quality Audit](../web-quality-audit/SKILL.md)
 - [WCAG criteria reference](references/WCAG.md)
 - [Accessibility code patterns](references/A11Y-PATTERNS.md)

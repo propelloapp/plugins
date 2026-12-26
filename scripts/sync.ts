@@ -14,7 +14,7 @@
  *   .agents/plugins/marketplace.json   the Codex marketplace (this repo)
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { SOURCES } from "./sources.ts";
 import { INTEGRATIONS, PRIMITIVES, TOOLS } from "./tools.ts";
@@ -32,19 +32,14 @@ const SUPPORT_URL = "https://propello.app/about#contact";
 const KEYWORDS = ["websites", "web-apps", "hosting", "deployment"];
 const PREFACE_HEADER =
   "> **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.";
-const GENERATED_REFS: Record<string, string[]> = {
-  "propello-release": ["platform-reference.md", "propello-json.md"],
-  "propello-integrations": ["platform-reference.md"],
-};
 const SKIPPED_VENDORED_REFS: Record<string, Set<string>> = {
   "web-perf": new Set(["references/skill-feedback.md"]),
 };
-const ALLOWED_METADATA_KEYS = new Set(["author", "version", "skills-version"]);
+const ALLOWED_METADATA_KEYS = new Set(["author", "version"]);
 const errors: string[] = [];
 
 const posix = (p: string) => p.replaceAll("\\", "/");
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const walk = (dir: string): string[] =>
   existsSync(dir)
@@ -78,7 +73,9 @@ function formatYamlScalar(value: string, alwaysQuote = false): string {
     alwaysQuote ||
     value === "" ||
     /[:#"'`{}[\],&*?|<>=!%@\\]/.test(value) ||
-    /^\s|\s$/.test(value)
+    /^\s|\s$/.test(value) ||
+    // YAML reads these as a number, boolean, or null, and skill metadata must be strings.
+    /^([-+.]?\d[\d.]*|true|false|yes|no|on|off|null|~)$/i.test(value)
   ) {
     return JSON.stringify(value);
   }
@@ -162,10 +159,22 @@ function escapeBareAtMentions(md: string): string {
     .join("\n");
 }
 
+/** Leaves out the lines of `md` that start with each of `drop`, which must match exactly one line each. */
+function dropLines(name: string, md: string, drop: string[] = []): string {
+  const lines = md.split("\n");
+  const dropped = new Set<number>();
+  for (const start of drop) {
+    const hits = lines.flatMap((line, i) => (line.startsWith(start) ? [i] : []));
+    if (hits.length !== 1) errors.push(`${name}: the line to drop "${start}" matches ${hits.length} upstream lines, not 1 (scripts/sources.ts)`);
+    for (const i of hits) dropped.add(i);
+  }
+  return dropped.size ? `${lines.filter((_, i) => !dropped.has(i)).join("\n").trimEnd()}\n` : md;
+}
+
 // ── build each skill ────────────────────────────────────────────────────────
 type LockEntry = { source: string; commit: string; computedHash?: string };
 const lock = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8")) as { skills: Record<string, LockEntry> };
-type Built = { description: string; appliesTo: string; files: Record<string, string> };
+type Built = { description: string; files: Record<string, string> };
 const skills: Record<string, Built> = {};
 const prefaces = new Map<string, { preface: string; upstreamBody: string }>();
 
@@ -174,12 +183,7 @@ for (const [name, src] of Object.entries(SOURCES)) {
   if (src.kind === "own") {
     const dir = join(root, "skills", name);
     for (const f of walk(dir)) files[posix(relative(dir, f))] = readFileSync(f, "utf8");
-    for (const refFile of GENERATED_REFS[name] ?? []) {
-      const genPath = join(root, "generated", refFile);
-      if (!existsSync(genPath)) { errors.push(`${name}: restore the generated reference at generated/${refFile}`); continue; }
-      files[`references/${refFile}`] = readFileSync(genPath, "utf8");
-    }
-    if (!files["SKILL.md"]) { errors.push(`${name}: skills/${name}/SKILL.md is missing`); continue; }
+    if (!files["SKILL.md"]) { errors.push(`${name}: skills/${name}/SKILL.md is missing (run pnpm export:agent-kit in the propello repo)`); continue; }
     const parsed = frontmatter(files["SKILL.md"]!);
     files["SKILL.md"] = `${buildFrontmatter(parsed.fields, parsed.metadata)}${files["SKILL.md"]!.slice(parsed.block.length)}`;
   } else {
@@ -195,10 +199,11 @@ for (const [name, src] of Object.entries(SOURCES)) {
     if (!existsSync(prefacePath)) { errors.push(`${name}: prefaces/${name}.md is missing`); continue; }
     const upstream = readFileSync(join(dir, "SKILL.md"), "utf8");
     const parsed = frontmatter(upstream);
-    const cleanBlock = buildFrontmatter(parsed.fields, parsed.metadata, src.license);
+    const fields = src.description ? { ...parsed.fields, description: src.description } : parsed.fields;
+    const cleanBlock = buildFrontmatter(fields, parsed.metadata, src.license);
     const prefaceBody = readFileSync(prefacePath, "utf8").trim();
     const preface = prefaceBody ? `${PREFACE_HEADER}\n>\n${prefaceBody}` : PREFACE_HEADER;
-    const upstreamBody = escapeBareAtMentions(upstream.slice(parsed.block.length));
+    const upstreamBody = escapeBareAtMentions(dropLines(name, upstream.slice(parsed.block.length), src.drop));
     prefaces.set(name, { preface, upstreamBody });
     files["SKILL.md"] = `${cleanBlock}\n${preface}\n${upstreamBody}`;
     const skipped = SKIPPED_VENDORED_REFS[name];
@@ -213,7 +218,7 @@ for (const [name, src] of Object.entries(SOURCES)) {
   const { fields } = frontmatter(files["SKILL.md"]!);
   if (fields.name !== name) errors.push(`${name}: frontmatter name is "${fields.name}"`);
   if (!fields.description || fields.description.length > 1024) errors.push(`${name}: description missing or over 1024 characters`);
-  skills[name] = { description: fields.description ?? "", appliesTo: src.appliesTo, files };
+  skills[name] = { description: fields.description ?? "", files };
 }
 
 // Reject unlisted/orphaned skills, lock entries, or prefaces.
@@ -241,12 +246,7 @@ const ownText: [string, string][] = [
   ["scripts/claude-directory-skill.md", readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8")],
   ...Object.entries(SOURCES)
     .filter(([, s]) => s.kind === "own")
-    .flatMap(([n]) => {
-      const generatedRefSet = new Set((GENERATED_REFS[n] ?? []).map((f) => `references/${f}`));
-      return Object.entries(skills[n]?.files ?? {})
-        .filter(([p]) => !generatedRefSet.has(p))
-        .map(([p, t]): [string, string] => [`skills/${n}/${p}`, t]);
-    }),
+    .flatMap(([n]) => Object.entries(skills[n]?.files ?? {}).map(([p, t]): [string, string] => [`skills/${n}/${p}`, t])),
   ...walk(join(root, "prefaces")).map((f): [string, string] => [posix(relative(root, f)), readFileSync(f, "utf8")]),
   ...walk(join(root, "docs")).filter((f) => f.endsWith(".md")).map((f): [string, string] => [posix(relative(root, f)), readFileSync(f, "utf8")]),
 ];
@@ -287,13 +287,6 @@ for (const p of PRIMITIVES) {
 const integrationsDoc = skills["propello-integrations"]?.files["SKILL.md"] ?? "";
 for (const i of INTEGRATIONS) {
   if (!integrationsDoc.includes(`\`${i}\``)) errors.push(`skills/propello-integrations/SKILL.md: missing integration \`${i}\``);
-}
-const coreSkill = skills.propello?.files["SKILL.md"];
-if (coreSkill) {
-  const core = frontmatter(coreSkill).block;
-  if (!new RegExp(`^\\s*skills-version:\\s*${escapeRegExp(VERSION)}\\s*$`, "m").test(core)) {
-    errors.push(`skills/propello/SKILL.md: metadata skills-version must be ${VERSION} (VERSION)`);
-  }
 }
 
 if (errors.length) {
@@ -592,7 +585,10 @@ for (const dir of ["dist", "plugins"]) {
     const rel = posix(relative(root, f));
     if (out.has(rel)) continue;
     stale.push(`${rel} (extra)`);
-    if (!check) rmSync(f);
+    if (check) continue;
+    rmSync(f);
+    // Leave no empty folders behind: a client (and propello's sync-skills.ts) would take one for a skill.
+    for (let d = dirname(f); d !== join(root, dir) && !readdirSync(d).length; d = dirname(d)) rmdirSync(d);
   }
 }
 

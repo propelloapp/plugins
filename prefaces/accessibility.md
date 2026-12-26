@@ -4,3 +4,5 @@
 > - Fix shared things once: colors and focus styles in the design tokens (`src/styles/global.css` on a site), the
 >   header, footer and layout components. Contrast findings come from the designer expert (`--experts designer`).
 > - Check by keyboard with `agent-browser` (see its skill) and look with `screenshot` at 390 and 1440 wide.
+> - The Chrome DevTools MCP tools named below (`lighthouse_audit`, `take_snapshot`) aren't available. Use the check above,
+>   `agent-browser snapshot`, and `screenshot` instead.

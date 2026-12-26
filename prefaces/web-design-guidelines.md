@@ -2,4 +2,5 @@
 >   follow "Updating the Guidelines" below: Propello pins and updates it.
 > - `exec "propello check --experts designer,accessibility"` measures some of these in a browser (contrast, focus,
 >   overflow, layout shift). Use the guidelines for what it can't see.
-> - Report to the owner in plain words, not the `file:line` format: they don't read code.
+> - Match the user's technical level when you report: plain words for a non-technical owner, `file:line` when you're
+>   working with a developer. This replaces the fixed output format below.

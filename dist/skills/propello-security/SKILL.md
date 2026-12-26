@@ -1,32 +1,52 @@
 ---
 name: propello-security
-description: "Review and fix a Propello web app's security with propello check's security expert. Use before releasing a web app, when adding server functions or routes that touch data, or when fixing security/... findings."
+description: "Security rules for Propello apps: sessions, access to people's data, secrets, sign-in, and OAuth callbacks on preview links. Use when adding sign-in, or a server function, route, or form that handles user data, before releasing a web app, or when fixing security/... findings."
 metadata:
   author: Propello
 ---
 
 # Security on Propello
 
-A Propello web app runs pages, server functions, and server routes in one server bundle, with a SQLite-compatible
-database through Drizzle and sign-in with Better Auth (see `AGENTS.md` for app details).
-`exec "propello check --experts security"` reads the code and the built client bundle and reports `security/...`
-findings with the file and line. Fix errors first.
+These rules apply to every app, whatever its stack or age. The app's AGENTS.md or its auth module has the names of its
+own helpers. `exec "propello check --experts security"` reports `security/...` findings for a web app, with the file and
+line. Fix errors first.
 
-## The rules
+## Rules
 
-1. **Every server function or route that touches someone's data checks the session first**, then filters by that
-   user (in the sample: `const userId = await currentUserId()` from `@/lib/auth`). A guard in the page's layout
-   protects the page, not the function: anyone can call it by URL. Admin actions check an admin role on the server.
-2. **No secret in client code.** Anything a component or route component imports ends up in the browser. Read
-   secrets only in server functions and server routes, from the server runtime `env` (see `AGENTS.md`). No `VITE_` secrets.
-3. **No SQL built by interpolation.** Drizzle's query builder, or `.prepare("… WHERE id = ?").bind(id)`.
-4. **No raw HTML from people.** `dangerouslySetInnerHTML` only with sanitized output.
-5. **CORS stays closed.** No `Access-Control-Allow-Origin: *` on an API.
-6. **`.dev.vars` is never committed.**
-7. **Public forms and sign-in get a rate limit** (and Turnstile for forms): `propello-integrations`.
+1. **Check the session first in every server function and route that touches someone's data,** then filter by that user's
+   id. In the web app starter: `const userId = await currentUserId()`. A guard on a page or layout protects only the page:
+   anyone can call the function behind it by URL.
+2. **Check the admin role on the server** for every admin action. Hiding a button isn't a check.
+3. **Keep secrets out of client code.** Anything a component imports ends up in the browser, and so does every `VITE_`
+   variable. Read secrets from the server runtime `env`, in server functions and routes only.
+4. **Use the app's auth library** (Better Auth in the starter) and its plugins. Don't write your own sign-in, sessions, or
+   password storage, and don't turn off its origin checks.
+5. **Parameterize SQL.** Use the query builder, or `.prepare("… WHERE id = ?").bind(id)`. Never build SQL from strings.
+6. **Sanitize HTML that came from people** before rendering it (`dangerouslySetInnerHTML`, `set:html`).
+7. **Keep CORS closed.** No `Access-Control-Allow-Origin: *` on an API.
+8. **Never commit `.dev.vars`.**
+9. **Rate-limit public forms and sign-in,** and add Turnstile to public forms (`propello-integrations`).
+
+If a finding names a helper or settings page that this app doesn't have, use the app's own session helper, and the Env
+page for keys.
+
+## Sign-in on preview links
+
+- Test sign-in, cookies, and redirects through the link from `get_preview_url`, not the sandbox's localhost.
+- For absolute URLs and OAuth callbacks, use that link's origin: `new URL(preview.url).origin` plus the path. Never
+  include `?pt=`, which is the token that opens the preview.
+- Register the preview and live callback URLs separately with the provider.
+
+**In an older app** whose dev server sees a localhost URL instead of the preview origin, add a development-only server
+entrypoint (`src/server.ts`) that runs before auth and routing. It should:
+
+1. restore the request URL from `x-propello-preview-origin`
+2. restore `Origin` only when `x-propello-original-origin` equals that preview origin
+3. delete both headers before passing the request on
+
+Trust those headers only in development, behind Propello's authenticated preview proxy.
 
 ## When a key leaked
 
-If a finding shows a real key in the repo or the bundle, removing it isn't enough: it must be rotated. Tell the owner
-which key, in plain words, and that they replace it in that service and then on the Env page. Fix the code and
-verify the affected behavior and finding in the same verification pass.
+If a real key is in the repo, its history, or the browser bundle, removing it isn't enough. Tell the owner which key it is.
+They replace it in that service, then on the Env page. Then fix the code and run the security check again.

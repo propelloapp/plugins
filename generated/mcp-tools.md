@@ -5,7 +5,7 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | Tool | Scope | Annotations | Summary |
 |---|---|---|---|
 | `whoami` | `apps:read` | read-only, idempotent | Show the signed-in Propello account, MCP client, OAuth scopes, and the docs URL. |
-| `get_context` | `apps:write` | read-only, idempotent | Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, private preview URL (dev-only, not for sharing), relevant skills, and next step. Read fresh from the working copy on each call. |
+| `get_context` | `apps:write` | read-only, idempotent | Return an app's current state: AGENTS.md, propello.json, git state, missing preview and production env vars, template placeholders still to replace (`todo`), the latest release with its top report findings, and the private preview URL (dev-only, not for sharing). Read fresh from the working copy on each call. |
 | `get_skill` | `apps:read` | read-only, idempotent | Fallback for clients that don't load MCP skills (`skill://<name>/SKILL.md`) natively. List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`). |
 | `list_apps` | `apps:read` | read-only, idempotent | List the apps the signed-in user made or that are shared with them (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan. |
 | `create_app` | `apps:write` | writes | Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `list_apps` with `appId` until status is "running", then call `get_context`. |
@@ -17,10 +17,10 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. |
 | `git_push` | `apps:write` | writes, idempotent | Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed. |
 | `configure_app` | `apps:write` | writes, destructive, idempotent | Validate and update sections of the working copy's propello.json (`env`, `integrations`, `release`). Each supplied section replaces that section, and every entry requires a plain-language reason. Returns missing env vars and the Env page link. Commit and push with the code it configures. |
-| `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`. |
+| `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL and status, starting a stopped dev server. The link carries a temporary `?pt=` access token. Tell the user it is for development and testing use only and not for sharing. Poll while starting; if it crashes, fix the cause and use `restart_preview`. |
 | `restart_preview` | `apps:write` | writes, destructive, open-world | Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`. |
 | `rotate_preview_token` | `apps:write` | writes, destructive | Issue a new private preview URL (for development and testing use only) and invalidate previous preview links and cookies. Use `get_preview_url` to retrieve the existing link. |
-| `screenshot` | `apps:write` | writes, idempotent | Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name. |
+| `screenshot` | `apps:write` | writes, idempotent | Capture a PNG of a preview page at a viewport width, starting the dev server if needed. Use it for visual review and UI debugging, not to confirm every edit. Pass `shot` to reuse a stored image from a check report instead of taking a new one. |
 | `list_env_vars` | `apps:read` | read-only, idempotent | List the app's environment variable names and whether preview and production values are set (with timestamps). Values are never returned. |
 | `set_env_var` | `apps:write` | writes, destructive, idempotent | Set a preview environment variable and restart the preview dev server. Production values cannot be set via MCP—the user must set them in the Propello app (targeting production or both returns the Env page link). Platform-reserved names and live keys in preview are refused. Use `generate_secret` for random secrets. |
 | `generate_secret` | `apps:write` | writes, destructive | Generate and store a random URL-safe base64 secret for preview, production, or both without returning or exposing the value. Replaces any existing value for that target (syncs immediately); only the user can view, set custom values for, or delete production secrets in the Propello app. |
@@ -51,7 +51,7 @@ Show the signed-in Propello account, MCP client, OAuth scopes, and the docs URL.
 - **Scope:** `apps:write`
 - **Annotations:** read-only, idempotent
 
-Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, private preview URL (dev-only, not for sharing), relevant skills, and next step. Read fresh from the working copy on each call.
+Return an app's current state: AGENTS.md, propello.json, git state, missing preview and production env vars, template placeholders still to replace (`todo`), the latest release with its top report findings, and the private preview URL (dev-only, not for sharing). Read fresh from the working copy on each call.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -192,7 +192,7 @@ Validate and update sections of the working copy's propello.json (`env`, `integr
 - **Scope:** `apps:write`
 - **Annotations:** writes, idempotent
 
-Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`.
+Get the app's private preview URL and status, starting a stopped dev server. The link carries a temporary `?pt=` access token. Tell the user it is for development and testing use only and not for sharing. Poll while starting; if it crashes, fix the cause and use `restart_preview`.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -223,7 +223,7 @@ Issue a new private preview URL (for development and testing use only) and inval
 - **Scope:** `apps:write`
 - **Annotations:** writes, idempotent
 
-Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name.
+Capture a PNG of a preview page at a viewport width, starting the dev server if needed. Use it for visual review and UI debugging, not to confirm every edit. Pass `shot` to reuse a stored image from a check report instead of taking a new one.
 
 **Arguments:**
 - `appId` (`string`, required)

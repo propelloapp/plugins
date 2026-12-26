@@ -57,22 +57,23 @@ The server sends its own instructions and serves these skills through its `get_s
 
 | Path | What | Edit? |
 |---|---|---|
-| `skills/<name>/` | Propello's own skills (listed in `scripts/sources.ts`) | yes |
+| `skills/<name>/` | Propello's own skills, copied from `skills/` in the propello repo by `pnpm export:agent-kit` | no: edit them in the propello repo |
 | `.agents/skills/<name>/` | Borrowed skills, pinned upstream copies managed by the `skills` CLI (`skills-lock.json`) | no: update with the CLI |
 | `prefaces/<name>.md` | How each borrowed skill maps onto Propello, put after its frontmatter at build | yes |
 | `licenses/` | The borrowed skills' licenses, shipped with each copy | when adding a source |
-| `scripts/sources.ts` | Every skill: own or borrowed, repo, commit, license, which apps it applies to | yes |
+| `scripts/sources.ts` | Every skill: own or borrowed, repo, commit, license, and any description override or lines to drop | yes |
 | `scripts/tools.ts`, `instructions.md`, `generated/` | Generated instructions, MCP tool reference, and app configuration reference | generated |
 | `docs/` | Markdown source and page manifest for the public docs | yes |
-| `VERSION` | The release version, also `skills-version` in `skills/propello` | on release |
+| `VERSION` | The release version | on release |
 | `dist/`, `plugins/` | Skill bundles and client packages | generated |
 | `.agents/plugins/marketplace.json` | Codex marketplace catalog | generated |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace catalog | generated |
 
 ## Working on it
 
-Edit docs in `docs/`. From a sibling Propello checkout, run `pnpm export:agent-kit` when contracts change and
-`pnpm sync:docs` to refresh the website’s checked-in snapshot.
+Edit docs in `docs/`. From a sibling Propello checkout, run `pnpm export:agent-kit` when contracts or Propello's own
+skills change, `pnpm sync:skills --from-plugins ../propello-plugins` after building here to update the borrowed skills the
+MCP server serves, and `pnpm sync:docs` to refresh the website’s checked-in snapshot.
 
 ```
 node scripts/sync.ts           # build dist/ and plugins/
@@ -86,14 +87,15 @@ node scripts/sync.ts --check   # what CI runs: out of date, or a skill names a t
 3. Check its license allows redistribution; add it to `licenses/`.
 4. Write `prefaces/<name>.md`: edit with `read_file`/`edit_file`, run with `exec`, findings from `propello check`,
    what needs the owner, which upstream instructions don't apply.
-5. Add it to `scripts/sources.ts`, run `node scripts/sync.ts`, commit.
+5. Add it to `scripts/sources.ts`, with `drop` for lines that point to skills or scripts we don't ship. Run
+   `node scripts/sync.ts`, commit.
 
 The bar: instructions rather than local tooling (a skill's scripts run on the user's machine, not in the sandbox), and
 it measurably helps on an eval task.
 
 **Update borrowed skills**: `npx skills update`, review the diff, update the commits in `sources.ts`, sync, commit.
 
-**Release.** Bump `VERSION` and `skills-version` in `skills/propello/SKILL.md`, regenerate the packages, and tag the commit with `v<VERSION>`.
+**Release.** Bump `VERSION`, regenerate the packages, and tag the commit with `v<VERSION>`.
 
 ## Verify a release candidate
 
@@ -112,4 +114,4 @@ Validate step for its additional checks. [Anthropic's submission guide](https://
 For a local install test, pass the absolute path to this checkout to `claude plugin marketplace add` or
 `codex plugin marketplace add`, then install `propello@propello`. From a directory without an app checkout, verify
 that the client discovers the bundled skills, signs in to the MCP server, and can call `whoami`.
-The MCP server at `/mcp` offers `get_skill` when the plugin version header is absent or older than the server's bundle.
+The MCP server at `/mcp` also serves the same skills, over MCP and through `get_skill`.

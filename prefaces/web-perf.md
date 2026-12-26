@@ -5,4 +5,3 @@
 > - Propello handles serving the app (compression, caching, and edge response are managed by the platform). What the app controls:
 >   images, fonts, and JavaScript (on a site, islands: prefer `client:visible`/`client:idle` or none).
 > - A page that scores 90+ on a phone is fast: say so and stop.
-> - Don't post GitHub issues or feedback to upstream skill repositories.

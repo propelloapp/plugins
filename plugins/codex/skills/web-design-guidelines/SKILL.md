@@ -3,7 +3,7 @@ name: web-design-guidelines
 description: "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\"."
 metadata:
   author: vercel
-  version: 1.1.0
+  version: "1.1.0"
 ---
 
 > **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.
@@ -12,7 +12,8 @@ metadata:
 >   follow "Updating the Guidelines" below: Propello pins and updates it.
 > - `exec "propello check --experts designer,accessibility"` measures some of these in a browser (contrast, focus,
 >   overflow, layout shift). Use the guidelines for what it can't see.
-> - Report to the owner in plain words, not the `file:line` format: they don't read code.
+> - Match the user's technical level when you report: plain words for a non-technical owner, `file:line` when you're
+>   working with a developer. This replaces the fixed output format below.
 
 # Web Interface Guidelines
 

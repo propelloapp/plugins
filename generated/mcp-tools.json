@@ -83,7 +83,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Return everything to know before working on an app: its AGENTS.md, propello.json, git state, missing preview or production env vars, the latest release and top report findings, private preview URL (dev-only, not for sharing), relevant skills, and next step. Read fresh from the working copy on each call.",
+    "description": "Return an app's current state: AGENTS.md, propello.json, git state, missing preview and production env vars, template placeholders still to replace (`todo`), the latest release with its top report findings, and the private preview URL (dev-only, not for sharing). Read fresh from the working copy on each call.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -973,32 +973,6 @@
             "type": "string"
           }
         },
-        "skills": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "uri": {
-                "type": "string"
-              },
-              "description": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "uri",
-              "description"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "nextStep": {
-          "type": "string"
-        },
         "warning": {
           "description": "Someone else's agent was just at work in this app's working copy. Tell the user before editing.",
           "type": "string"
@@ -1011,9 +985,7 @@
         "git",
         "env",
         "lastRelease",
-        "todo",
-        "skills",
-        "nextStep"
+        "todo"
       ],
       "additionalProperties": false
     }
@@ -3426,7 +3398,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Get the app's private preview URL (includes its temporary `?pt=` access token) and status. Starts a stopped development server. Always tell the user preview links are for development and testing use only and not for sharing: the bare URL won't open without the token, and sharing the tokenized link exposes the preview (`rotate_preview_token` revokes it; `release` creates a shareable live URL). Poll while starting; if it crashes, fix the cause and use `restart_preview`.",
+    "description": "Get the app's private preview URL and status, starting a stopped dev server. The link carries a temporary `?pt=` access token. Tell the user it is for development and testing use only and not for sharing. Poll while starting; if it crashes, fix the cause and use `restart_preview`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -3613,7 +3585,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Capture a PNG screenshot of a preview page (starting the dev server if needed) at the given viewport width, or fetch a stored screenshot from a check report by `shot` name.",
+    "description": "Capture a PNG of a preview page at a viewport width, starting the dev server if needed. Use it for visual review and UI debugging, not to confirm every edit. Pass `shot` to reuse a stored image from a check report instead of taking a new one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
