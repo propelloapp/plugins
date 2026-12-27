@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Build, preview, and publish sites and web apps on Propello.",
   "license": "MIT",
   "author": {
@@ -38,8 +38,8 @@
       "Create a site on Propello and open a preview so I can review it.",
       "Show me the latest release status for a Propello project."
     ],
-    "brandColor": "#D93D0E",
-    "brandColorDark": "#FF5A1F",
+    "brandColor": "#AE3109",
+    "brandColorDark": "#FF652F",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/logo.png"
   },
@@ -99,7 +99,7 @@
         "commerce_description": "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard."
       },
       "publication": {
-        "release_notes": "Adds site and web app migration guidance (propello-migrate), image viewing in read_file, and updated MCP tool schemas."
+        "release_notes": "Updates plugin logo and brand colours, and syncs MCP tool schemas."
       }
     }
   }

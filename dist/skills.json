@@ -1,5 +1,5 @@
 {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "skills": {
     "propello": {
       "description": "How to work on a Propello site or web app: the remote sandbox, what to check while building and before release, the shared working copy, and what only the owner can do. Use when the user mentions Propello, a propello.space app, or an app id like app_…",
@@ -121,5 +121,5 @@
       }
     }
   },
-  "sha256": "ac0dc8cd0e81d4983dff65c02d58dbd2a73ba8f22dcc308c4131826796e8e87b"
+  "sha256": "5eb1a9905f18f6626438cffff8327f4cce42c0ca88c9b3be34db9085473ff01a"
 }
