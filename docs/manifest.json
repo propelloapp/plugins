@@ -16,6 +16,7 @@
     "integrations": "Built-in sign-in, saved data, file uploads, and connecting Stripe, Resend, or Supabase."
   },
   "Migration": {
+    "migrate": "Move an existing website or web app to Propello from a live URL or public repository while your current one stays online.",
     "migrate/lovable": "Move an existing site or app from Lovable to Propello without taking your live site down."
   },
   "Reference": {

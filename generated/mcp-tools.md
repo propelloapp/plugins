@@ -9,11 +9,11 @@ Each tool returns structured data and a text equivalent. See [MCP errors](/docs/
 | `get_skill` | `apps:read` | read-only, idempotent | Fallback for clients that don't load MCP skills (`skill://<name>/SKILL.md`) natively. List Propello how-to skills (call with no arguments) or read a skill's SKILL.md or one of its reference files (pass `name` and optional `file`). |
 | `list_apps` | `apps:read` | read-only, idempotent | List the apps the signed-in user made or that are shared with them (omit `appId`), or inspect one app by `appId` including its status, private preview URL (development and testing use only, not for sharing), public address, custom domain, and plan. |
 | `create_app` | `apps:write` | writes | Create an app as a copy of the starter template. Returns immediately while its sandbox and preview start: poll `list_apps` with `appId` until status is "running", then call `get_context`. |
-| `read_file` | `apps:write` | read-only, idempotent | Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`. |
+| `read_file` | `apps:write` | read-only, idempotent | Read numbered lines from a UTF-8 text file, view an image (PNG, JPEG, GIF, WebP), or list a directory (`/` marks subdirectories) in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`. |
 | `edit_file` | `apps:write` | writes | Edit a file in the app's sandbox working copy by exact string replacement. Returns a short diff. Fails if `oldString` is missing or ambiguous (unless `replaceAll` is true). Pass empty `oldString` to create a new file. After an edit to `propello.json`, also returns any error in it and missing env vars. |
-| `exec` | `apps:write` | writes, destructive, open-world | Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work. |
+| `exec` | `apps:write` | writes, destructive, open-world | Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, the `propello` CLI, and `agent-browser` (opens, reads, and screenshots any web page). Prefer `read_file`/`edit_file` for code, and `repl_eval` for stateful scripts and data work. |
 | `repl_eval` | `apps:write` | writes, destructive, open-world | Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: state stays between calls. Returns stdout, stderr, last expression value, and errors. Pass `stop: true` to end the session. Use `exec` for shell, git, and pnpm commands. |
-| `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. |
+| `git_commit` | `apps:write` | writes | Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. Returns the files committed, which can include another agent's. |
 | `git_push` | `apps:write` | writes, idempotent | Push the app's local HEAD commit to main in its remote repository. Only fast-forward pushes are allowed. |
 | `get_preview_url` | `apps:write` | writes, idempotent | Get the app's private preview URL and status, starting a stopped dev server. The link carries a temporary `?pt=` access token. Tell the user it is for development and testing use only and not for sharing. Poll while starting; if it crashes, fix the cause and use `restart_preview`. |
 | `restart_preview` | `apps:write` | writes, destructive, open-world | Restart the app's preview dev server or relaunch it after a crash. Check progress with `get_preview_url`. |
@@ -89,11 +89,11 @@ Create an app as a copy of the starter template. Returns immediately while its s
 - **Scope:** `apps:write`
 - **Annotations:** read-only, idempotent
 
-Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`.
+Read numbered lines from a UTF-8 text file, view an image (PNG, JPEG, GIF, WebP), or list a directory (`/` marks subdirectories) in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `"mixed"`). Page through large files with `offset` and `limit`.
 
 **Arguments:**
 - `appId` (`string`, required)
-- `path` (`string`, optional) — File or directory path relative to the app repo root (default: ".").
+- `path` (`string`, optional) — File, image, or directory path relative to the app repo root (default: "."), or a saved app screenshot.
 - `offset` (`integer`, optional) — 1-based starting line or entry number (default: 1).
 - `limit` (`integer`, optional) — Maximum number of lines or entries to return (default: 200, max: 2000).
 
@@ -116,7 +116,7 @@ Edit a file in the app's sandbox working copy by exact string replacement. Retur
 - **Scope:** `apps:write`
 - **Annotations:** writes, destructive, open-world
 
-Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work.
+Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, the `propello` CLI, and `agent-browser` (opens, reads, and screenshots any web page). Prefer `read_file`/`edit_file` for code, and `repl_eval` for stateful scripts and data work.
 
 **Arguments:**
 - `appId` (`string`, required)
@@ -143,7 +143,7 @@ Run JavaScript (Node) in a persistent per-app sandbox session, like a notebook: 
 - **Scope:** `apps:write`
 - **Annotations:** writes
 
-Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`.
+Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. Returns the files committed, which can include another agent's.
 
 **Arguments:**
 - `appId` (`string`, required)

@@ -1904,7 +1904,7 @@
       "idempotentHint": true,
       "openWorldHint": false
     },
-    "description": "Read numbered lines from a UTF-8 text file, or list a directory (one entry per line, `/` after subdirectories), in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `\"mixed\"`). Page through large files with `offset` and `limit`.",
+    "description": "Read numbered lines from a UTF-8 text file, view an image (PNG, JPEG, GIF, WebP), or list a directory (`/` marks subdirectories) in the app's sandbox working copy. For exact edits, strip the line numbers and use `lineEnding` (or `lineEndings` when `\"mixed\"`). Page through large files with `offset` and `limit`.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1916,7 +1916,7 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*$"
         },
         "path": {
-          "description": "File or directory path relative to the app repo root (default: \".\").",
+          "description": "File, image, or directory path relative to the app repo root (default: \".\"), or a saved app screenshot.",
           "type": "string",
           "minLength": 1
         },
@@ -1987,6 +1987,43 @@
               ""
             ]
           }
+        },
+        "image": {
+          "description": "Only for an image file, which is returned as image content. `content` is then empty.",
+          "type": "object",
+          "properties": {
+            "mimeType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "size": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "mimeType",
+            "width",
+            "height",
+            "size"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -2134,7 +2171,7 @@
       "idempotentHint": false,
       "openWorldHint": true
     },
-    "description": "Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, and `propello` CLI commands. Prefer `read_file`/`edit_file` for reading and editing code, and `repl_eval` for stateful scripts and data work.",
+    "description": "Run a shell command in the app's sandbox working copy (cwd: repo root, no production credentials). Use for pnpm, git, search, the `propello` CLI, and `agent-browser` (opens, reads, and screenshots any web page). Prefer `read_file`/`edit_file` for code, and `repl_eval` for stateful scripts and data work.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2310,7 +2347,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`.",
+    "description": "Stage all changes in the app's working copy, commit them, and push to main. Fails if the working tree is clean. If the push fails, the local commit stays and can be retried with `git_push`. Returns the files committed, which can include another agent's.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2341,6 +2378,18 @@
           "type": "string",
           "pattern": "^[0-9a-f]{7,40}$"
         },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The first 50 paths in the commit. Any you didn't change came from someone else working in the same copy."
+        },
+        "fileCount": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "pushed": {
           "type": "boolean"
         },
@@ -2350,6 +2399,8 @@
       },
       "required": [
         "sha",
+        "files",
+        "fileCount",
         "pushed"
       ],
       "additionalProperties": false

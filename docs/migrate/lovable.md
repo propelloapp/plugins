@@ -35,4 +35,4 @@ When the preview looks right:
 2. Launch the project on Propello and [connect your custom domain](/docs/build/domains).
 3. Keep your old deployment running until you verify the new live site works end to end.
 
-[Compare Propello and Lovable](/vs/lovable) · [Migration cost calculator](/migration-cost-calculator)
+[Move your website or app](/docs/migrate) · [Compare Propello and Lovable](/vs/lovable) · [Migration cost calculator](/migration-cost-calculator)

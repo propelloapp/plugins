@@ -34,7 +34,7 @@ Don't take screenshots or run `propello check` for each edit or commit.
 Do this once, when a visible change or feature is finished, before a release, or when asked:
 
 - **Look at it.** `screenshot` the affected pages, at 390 and 1440 wide if the layout responds to width. Use
-  `agent-browser` for flows that need clicking or typing.
+  `agent-browser` (see its skill) for flows that need clicking or typing, or to inspect external websites.
 - **Run the experts that cover the change:** `exec "propello check --experts <id>"`. A site has `copywriter`, `designer`,
   `marketer`, `seo`, `geo`, `accessibility`, `performance`, and `astro`. A web app has `security` and `data`. Without
   `--experts`, all of them run.
@@ -67,9 +67,13 @@ except buy a domain for the app, delete it, or pay for it, which stay with its c
 Everyone on an app shares one working copy. If `get_context` returns a `warning` that someone else's agent was just
 there, tell the person before you edit, and run `git status` before `git_commit`.
 
+Your own subagents share it too, without a warning. `git_commit` returns the files it committed: if some aren't yours,
+another agent's work went in with them.
+
 ## Other skills
 
 - `propello-integrations`: a database, file storage, rate limits, bot protection, secrets, or an outside service.
+- `propello-migrate`: moving an existing website or web app to Propello from a live URL or public repo.
 - `propello-release`: releasing, release steps, schema changes and migrations, rollback.
 - `propello-security`: sign-in, and any server code that handles someone's data.
 - Specialists: `frontend-design`, `web-design-guidelines`, `accessibility`, `web-perf`, `seo-audit`, `ai-seo`, `schema`,

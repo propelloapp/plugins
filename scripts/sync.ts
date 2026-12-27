@@ -500,7 +500,7 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
         commerce_description: "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard.",
       },
       publication: {
-        release_notes: "Initial Propello plugin release with remote sandbox editing, previews, environment management, Git commits, and live releases.",
+        release_notes: "Adds site and web app migration guidance (propello-migrate), image viewing in read_file, and updated MCP tool schemas.",
       },
     },
   },

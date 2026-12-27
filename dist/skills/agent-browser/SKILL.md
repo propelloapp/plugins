@@ -6,9 +6,12 @@ description: "Browser automation CLI in the Propello sandbox. Use to click, type
 > **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.
 >
 > - `agent-browser` and its browser are installed in the sandbox: run it with `exec`; don't run
->   `agent-browser install`. Point it at the preview dev server: `exec "agent-browser open http://127.0.0.1:$PORT/about"`.
-> - For a quick look, the `screenshot` tool is simpler: it returns the image directly.
-> - Keep screenshots out of the repo (use /tmp), and `agent-browser close` when done.
+>   `agent-browser install`. Point it at the preview (`http://127.0.0.1:$PORT/...`) or any external URL.
+> - For a quick look at the app's preview, the `screenshot` tool is simpler: it returns the image directly.
+> - To view a screenshot taken with `agent-browser`, save it as `~/.propello/shots/<appId>-view_<name>.png` (using the
+>   real app id) and open that same path with `read_file`. Keep images ≤ 3,000 px on a side (for long pages, scroll
+>   instead of `--full`). Files expire after a day; keep screenshots out of the repo and run `agent-browser close` when
+>   done.
 
 # agent-browser
 

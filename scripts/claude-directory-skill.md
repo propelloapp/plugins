@@ -18,7 +18,7 @@ Work in two stages:
 
 Use `get_preview_url` to give the user a private preview link, and tell them it is for development and testing only and should not be shared. `restart_preview` restarts the preview, optionally with a custom dev command; `rotate_preview_token` revokes older links and cookies.
 
-Read the guide for the task with `get_skill`: `propello-integrations` before adding a database, storage, API key, or outside service; `propello-release` before a release, schema change, or rollback; `propello-security` before writing sign-in or code that handles user data.
+Read the guide for the task with `get_skill`: `propello-migrate` before moving an existing site or app to Propello; `propello-integrations` before adding a database, storage, API key, or outside service; `propello-release` before a release, schema change, or rollback; `propello-security` before writing sign-in or code that handles user data.
 
 For environment variables and secrets, use `list_env_vars` to inspect variable names (never values), `set_env_var` and `delete_env_var` for preview values only, and `generate_secret` to generate and store random preview or production secrets without viewing them (replaces an existing preview value, but never an existing production one). MCP cannot set, view, or delete production secrets—the owner must go to the Propello app to set, view, or delete them on the Env page (`list_env_vars` returns the link).
 

@@ -36,6 +36,7 @@ const MARKETING = { kind: "vendored", repo: "coreyhaines31/marketingskills", lic
 export const SOURCES: Record<string, SkillSource> = {
   propello: own,
   "propello-integrations": own,
+  "propello-migrate": own,
   "propello-release": own,
   "propello-security": own,
 
