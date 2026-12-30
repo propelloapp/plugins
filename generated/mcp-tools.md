@@ -122,7 +122,7 @@ Run a shell command in the app's sandbox working copy (cwd: repo root, no produc
 - `appId` (`string`, required)
 - `command` (`string`, required) — Shell command to run via `sh -lc`.
 - `cwd` (`string`, optional) — Working directory relative to the repo root (must stay inside it).
-- `timeoutMs` (`integer`, optional) — Command timeout in milliseconds (max: 600000).
+- `timeoutMs` (`integer`, optional) — Command timeout in milliseconds (default: 120000, max: 600000). If your client stops waiting sooner, the command keeps running until it ends or times out: check what it did before you run it again.
 
 ## `repl_eval`
 

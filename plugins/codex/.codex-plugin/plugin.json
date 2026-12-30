@@ -1,6 +1,6 @@
 {
   "name": "propello",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Build, preview, and publish sites and web apps on Propello.",
   "license": "MIT",
   "author": {
@@ -50,10 +50,10 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Check the connected Propello account, active workspace hours, and list of projects.",
+              "description": "Check the connected Propello account and list of projects.",
               "prompt": "Check which Propello account I'm connected to and list my projects.",
               "tools_triggered": "whoami, list_apps",
-              "expected_behavior": "Returns the signed-in account details, active workspace hours, and the list of Propello sites and web apps with their IDs, kinds, and states."
+              "expected_behavior": "Returns the signed-in account details and the list of Propello sites and web apps with their IDs, kinds, and states."
             },
             {
               "description": "Inspect a Propello project's context and read a workspace source file from the cloud sandbox.",
@@ -76,8 +76,8 @@
             {
               "description": "Commit and push sandbox changes to main and start a live release.",
               "prompt": "Commit and push my changes on my Propello project with the message 'Update homepage headline', then start a release and check its status.",
-              "tools_triggered": "git_commit, release, release_status",
-              "expected_behavior": "Commits and pushes workspace changes to main via git_commit, starts a release via release, checks progress with release_status, and reports the live URL or returns the owner confirmation link if approval is required."
+              "tools_triggered": "get_skill, git_commit, release, release_status",
+              "expected_behavior": "Reads the release guide via get_skill, commits and pushes workspace changes to main via git_commit, starts a release via release, checks progress with release_status, and reports the live URL or returns the owner confirmation link if approval is required."
             }
           ],
           "negative": [
@@ -99,7 +99,7 @@
         "commerce_description": "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard."
       },
       "publication": {
-        "release_notes": "Updates plugin logo and brand colours, and syncs MCP tool schemas."
+        "release_notes": "Propello's own guides now come from the Propello MCP server, so they stay current. The specialist skills for design, accessibility, performance, and SEO stay in the plugin."
       }
     }
   }

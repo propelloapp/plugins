@@ -1,80 +1,33 @@
 ---
 name: propello
-description: "How to work on a Propello site or web app: the remote sandbox, what to check while building and before release, the shared working copy, and what only the owner can do. Use when the user mentions Propello, a propello.space app, or an app id like app_…"
-metadata:
-  author: Propello
+description: Build, preview, publish, and manage sites and web apps on Propello. Use to edit remote workspace files, run sandbox commands, change access (rotate preview tokens, set or delete preview environment variables, generate random secrets without viewing them, connect or disconnect custom domains), push Git commits, publish or roll back live releases, return Propello domain purchase links (owner pays in browser), and send problem reports. Use when the user mentions Propello, a propello.space app, or an app id like app_…, including moving a site to Propello, adding a database, payments or sign-in, releasing, and rolling back.
 ---
 
-# Working on Propello
+# Work on a Propello project
 
-Propello hosts two kinds of app: a **site** (static pages, blog, marketing) and a **web app** (sign-in, data, files,
-payments). You work on both through the Propello MCP tools.
+Before working on a project, read `propello` with `get_skill`. The server has the current Propello guides, so use them over any installed copy.
 
-## The sandbox
+Use `list_apps` to find the user's project, or `create_app` to start a new one (`site` for a website, `app` for a web app). Use `whoami` to check the connected account. If more than one project matches, ask which one to work on.
 
-Each app is a git working copy in a cloud sandbox. Your own file, shell, and browser tools don't reach it. Don't clone
-the repo or write the app's files on this machine.
+Call `get_context` with the app's `appId` before making changes. Changes happen in the project's remote Propello sandbox, not on the local machine.
 
-`get_context` returns the current state. Read its `agentsMd` for the app's framework, scripts, layout, and conventions:
-these skills cover the platform, not the stack. Call it again after a release or a long break. `exec` runs in the repo
-root, so use it with `rg`, `git diff`, or `pnpm`.
+Use `read_file` and `edit_file` to inspect and update files (including the app configuration in `propello.json`), `exec` and `repl_eval` to run shell commands or Node.js scripts in the remote sandbox, and `list_integrations` to see the app's integrations.
 
-## Implementing
+Work in two stages:
 
-1. Edit.
-2. Run the smallest check that would catch a mistake: read the diff for copy and config, run the relevant typecheck or
-   tests for code.
-3. `git_commit` with a message that says why. It commits everything in the working copy and pushes it. Only pushed
-   commits can be released.
+1. **While implementing:** edit, run the smallest check that would catch a mistake (read the diff for copy and config; run the relevant typecheck or tests for code), then `git_commit`, which commits everything in the working copy and pushes it to `main` (`git_push` retries a failed push). Don't take screenshots for each edit or commit.
+2. **When the work is finished, before a release, or when asked:** review visible changes once with `screenshot`, and run `propello check` with `exec`.
 
-Don't take screenshots or run `propello check` for each edit or commit.
+Use `get_preview_url` to give the user a private preview link, and tell them it is for development and testing only and should not be shared. `restart_preview` restarts the preview, optionally with a custom dev command; `rotate_preview_token` revokes older links and cookies.
 
-## Reviewing finished work
+Read the guide for the task with `get_skill`: `propello-migrate` before moving an existing site or app to Propello; `propello-integrations` before adding a database, storage, API key, or outside service; `propello-release` before a release, schema change, or rollback; `propello-security` before writing sign-in or code that handles user data.
 
-Do this once, when a visible change or feature is finished, before a release, or when asked:
+For environment variables and secrets, use `list_env_vars` to inspect variable names (never values), `set_env_var` and `delete_env_var` for preview values only, and `generate_secret` to generate and store random preview or production secrets without viewing them (replaces an existing preview value, but never an existing production one). MCP cannot set, view, or delete production secrets—the owner must go to the Propello app to set, view, or delete them on the Env page (`list_env_vars` returns the link).
 
-- **Look at it.** `screenshot` the affected pages, at 390 and 1440 wide if the layout responds to width. Use
-  `agent-browser` (see its skill) for flows that need clicking or typing, or to inspect external websites.
-- **Run the experts that cover the change:** `exec "propello check --experts <id>"`. A site has `copywriter`, `designer`,
-  `marketer`, `seo`, `geo`, `accessibility`, `performance`, and `astro`. A web app has `security` and `data`. Without
-  `--experts`, all of them run.
-- **Reuse the report's screenshots** with `screenshot { appId, shot }` instead of taking the same ones again.
-- After a fix, repeat only the check it affects.
+For custom domains, use `list_domains`, `verify_domain`, `connect_domain` (connects a domain the user owns to an app or disconnects it, changing live production access and routing), and `search_domains` (checks availability and pricing and returns pre-filled Propello dashboard purchase links where the owner pays in the browser).
 
-## Content
+Never ask for a password, live API key, token, street address, phone number, or card details in chat.
 
-- Never invent testimonials, prices, awards, or numbers. Ask for them.
-- `todo` in `get_context` lists starter text that still needs the owner's own details. Ask for those before writing copy.
-- Preview builds are `noindex` on purpose. Don't "fix" it: the live site is indexable.
+For what plans cost, include, and limit, see https://propello.app/pricing. Don't answer from memory.
 
-## Working with the owner
-
-Match their technical level. Say what changed and why.
-
-- **Secrets and personal data stay out of chat.** Never ask for a password, live API key, token, street address, phone
-  number, or card details.
-- **Preview links are for development and testing, not for sharing.** Say so when you give one. If one leaks, use
-  `rotate_preview_token`. A `release` gives them an address to share.
-- **Some actions are theirs alone** in the Propello app: setting, viewing, or deleting production env vars and secrets,
-  buying a domain, confirming a release, removing an integration, deleting an app, and restoring a database. The tool
-  returns a link. Pass it on, say what they'll be asked, and don't work around it.
-
-## Shared apps
-
-"The owner" means the person you're working with, even if someone else created the app. They can do everything above
-except buy a domain for the app, delete it, or pay for it, which stay with its creator.
-
-Everyone on an app shares one working copy. If `get_context` returns a `warning` that someone else's agent was just
-there, tell the person before you edit, and run `git status` before `git_commit`.
-
-Your own subagents share it too, without a warning. `git_commit` returns the files it committed: if some aren't yours,
-another agent's work went in with them.
-
-## Other skills
-
-- `propello-integrations`: a database, file storage, rate limits, bot protection, secrets, or an outside service.
-- `propello-migrate`: moving an existing website or web app to Propello from a live URL or public repo.
-- `propello-release`: releasing, release steps, schema changes and migrations, rollback.
-- `propello-security`: sign-in, and any server code that handles someone's data.
-- Specialists: `frontend-design`, `web-design-guidelines`, `accessibility`, `web-perf`, `seo-audit`, `ai-seo`, `schema`,
-  `agent-browser`.
+When the user asks to go live, use `release` and track progress with `release_status` (or `rollback` to redeploy an earlier release). Use `report_problem` to send bug, abuse, or security reports to Propello. Whenever a tool returns a dashboard, confirmation, or purchase link for the owner, share that link and wait for them to complete it.

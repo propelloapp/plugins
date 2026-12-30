@@ -386,6 +386,10 @@
                             "type": "string",
                             "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
                           },
+                          "verifyBinding": {
+                            "type": "string",
+                            "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+                          },
                           "secretEnv": {
                             "type": "string",
                             "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
@@ -399,7 +403,6 @@
                         "required": [
                           "type",
                           "siteKeyEnv",
-                          "secretEnv",
                           "reason"
                         ],
                         "additionalProperties": false
@@ -1319,6 +1322,18 @@
                   "null"
                 ]
               },
+              "unusedOfflineAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "role": {
                 "type": "string",
                 "enum": [
@@ -1569,6 +1584,18 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "unusedOfflineAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "role": {
@@ -1864,6 +1891,18 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "unusedOfflineAt": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "role": {
@@ -2206,7 +2245,7 @@
           "type": "string"
         },
         "timeoutMs": {
-          "description": "Command timeout in milliseconds (max: 600000).",
+          "description": "Command timeout in milliseconds (default: 120000, max: 600000). If your client stops waiting sooner, the command keeps running until it ends or times out: check what it did before you run it again.",
           "type": "integer",
           "exclusiveMinimum": 0,
           "maximum": 600000
@@ -3780,9 +3819,17 @@
                         "users": {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "unknown"
+                                }
+                              ]
                             },
                             {
                               "type": "null"
@@ -3792,9 +3839,17 @@
                         "payments": {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "unknown"
+                                }
+                              ]
                             },
                             {
                               "type": "null"

@@ -1,7 +1,8 @@
 # Propello plugins
 
-Connect Claude, Codex, or Antigravity to Propello. The plugins bundle skills for building, previewing, and
-releasing sites and web apps.
+Connect Claude, Codex, or Antigravity to Propello. The plugins hold a short Propello skill; the current guides for
+building, releasing, and securing apps come from the MCP server. The Codex and Antigravity plugins also bundle skills
+for design, accessibility, performance, and SEO.
 
 The hosted Propello MCP server (`https://app.propello.app/mcp`) lets your assistant inspect projects, edit remote
 sandbox files, run sandbox commands, push Git commits, publish or roll back live releases, change preview and domain
@@ -10,60 +11,20 @@ dashboard domain purchase links (the owner pays in the browser), and send proble
 deleting production env vars and secrets, approving gated releases, completing domain payments, and deleting projects
 remain owner-only in the Propello app.
 
-[Propello docs](https://propello.app/docs) cover assistant setup, first builds, and app integrations.
-
 ## Install
 
-Install at user scope so Propello is available from any session.
-
-**Claude Code**
-
-```
-/plugin marketplace add propelloapp/plugins
-/plugin install propello@propello
-```
-
-Open `/mcp` and sign in to the Propello server when prompted. This plugin connects to `https://app.propello.app/mcp`
-and includes the core Propello workflow skill.
-
-You can also connect Claude Code to the MCP server directly without installing the plugin:
-
-```sh
-claude mcp add --transport http --scope user propello https://app.propello.app/mcp
-```
-
-**Codex**
-
-```
-codex plugin marketplace add propelloapp/plugins
-codex plugin add propello@propello
-```
-
-You can also install `propello` from `/plugins`, or in the Codex desktop app from **Settings → Plugins → Add → Add a
-marketplace**. Sign in when prompted or run `codex mcp login propello`.
-
-**Antigravity**
-
-```
-agy plugin install https://github.com/propelloapp/plugins/plugins/antigravity
-```
-
-Then open **Customizations → Installed → Propello → Accounts → Sign in** in the Antigravity app, or `/plugin` in the CLI.
-
-**claude.ai, ChatGPT, Cursor, VS Code and other MCP clients**: add `https://app.propello.app/mcp` as a connector.
-The server sends its own instructions and serves these skills through its `get_skill` tool.
+[Connect your assistant](https://propello.app/docs/connect) has the steps for every supported assistant.
 
 ## What's here
 
 | Path | What | Edit? |
 |---|---|---|
-| `skills/<name>/` | Propello's own skills, copied from `skills/` in the propello repo by `pnpm export:agent-kit` | no: edit them in the propello repo |
+| `scripts/propello-skill.md` | The Propello skill in all three plugins. Keep out what changes: rules go in the propello repo's `skills/`, prices and limits on propello.app | yes |
 | `.agents/skills/<name>/` | Borrowed skills, pinned upstream copies managed by the `skills` CLI (`skills-lock.json`) | no: update with the CLI |
 | `prefaces/<name>.md` | How each borrowed skill maps onto Propello, put after its frontmatter at build | yes |
 | `licenses/` | The borrowed skills' licenses, shipped with each copy | when adding a source |
-| `scripts/sources.ts` | Every skill: own or borrowed, repo, commit, license, and any description override or lines to drop | yes |
-| `scripts/tools.ts`, `instructions.md`, `generated/` | Generated instructions, MCP tool reference, and app configuration reference | generated |
-| `docs/` | Markdown source and page manifest for the public docs | yes |
+| `scripts/sources.ts` | Every borrowed skill: repo, commit, license, and any description override or lines to drop | yes |
+| `scripts/tools.ts`, `generated/` | Tool and skill names, and the reference pages the website's docs copy, from the propello repo | generated |
 | `VERSION` | The release version | on release |
 | `dist/`, `plugins/` | Skill bundles and client packages | generated |
 | `.agents/plugins/marketplace.json` | Codex marketplace catalog | generated |
@@ -71,9 +32,9 @@ The server sends its own instructions and serves these skills through its `get_s
 
 ## Working on it
 
-Edit docs in `docs/`. From a sibling Propello checkout, run `pnpm export:agent-kit` when contracts or Propello's own
-skills change, `pnpm sync:skills --from-plugins ../propello-plugins` after building here to update the borrowed skills the
-MCP server serves, and `pnpm sync:docs` to refresh the website’s checked-in snapshot.
+The public docs live in the marketing site's repo. From a sibling Propello checkout, run `pnpm export:agent-kit` when
+contracts or the names of Propello's own skills change, and `pnpm sync:skills --from-plugins ../propello-plugins` after
+building here to update the borrowed skills the MCP server serves.
 
 ```
 node scripts/sync.ts           # build dist/ and plugins/
@@ -113,5 +74,4 @@ Validate step for its additional checks. [Anthropic's submission guide](https://
 
 For a local install test, pass the absolute path to this checkout to `claude plugin marketplace add` or
 `codex plugin marketplace add`, then install `propello@propello`. From a directory without an app checkout, verify
-that the client discovers the bundled skills, signs in to the MCP server, and can call `whoami`.
-The MCP server at `/mcp` also serves the same skills, over MCP and through `get_skill`.
+that the client discovers the bundled skills, signs in to the MCP server, and can call `whoami` and `get_skill`.

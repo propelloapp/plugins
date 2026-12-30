@@ -205,6 +205,10 @@
                 "type": "string",
                 "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
               },
+              "verifyBinding": {
+                "type": "string",
+                "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+              },
               "secretEnv": {
                 "type": "string",
                 "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
@@ -218,7 +222,6 @@
             "required": [
               "type",
               "siteKeyEnv",
-              "secretEnv",
               "reason"
             ],
             "additionalProperties": false

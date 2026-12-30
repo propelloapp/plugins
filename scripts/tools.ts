@@ -1,4 +1,4 @@
-/** Generated reference for Propello MCP tools and app configuration. */
+/** Generated: what the Propello MCP server has. */
 export const TOOLS = new Set([
   "whoami",
   "get_context",
@@ -30,19 +30,11 @@ export const TOOLS = new Set([
   "report_problem"
 ]);
 
-/** `use` primitives supported in propello.json release steps. */
-export const PRIMITIVES = new Set([
-  "d1.migrate",
-  "deploy.candidate",
-  "smoke",
-  "switch"
-]);
-
-/** Integration types valid in propello.json. */
-export const INTEGRATIONS = new Set([
-  "d1",
-  "r2",
-  "turnstile",
-  "secret",
-  "ratelimit"
+/** Propello's own skills, which the server serves (`get_skill`) and the plugins don't bundle. */
+export const SERVER_SKILLS = new Set([
+  "propello",
+  "propello-integrations",
+  "propello-migrate",
+  "propello-release",
+  "propello-security"
 ]);

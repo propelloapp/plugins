@@ -1,23 +1,26 @@
 /**
- * Builds everything the plugins ship from skills/, .agents/skills/ + prefaces/, and licenses/:
+ * Builds everything the plugins ship from .agents/skills/ + prefaces/, scripts/propello-skill.md, and licenses/:
  *
  *   node scripts/sync.ts           # write dist/ and plugins/
  *   node scripts/sync.ts --check   # fail if anything is out of date or a skill breaks a rule (CI runs this)
  *
  * Outputs (all committed: Claude Code, Codex and Antigravity install straight from git, with no build step):
- *   dist/skills/<name>/…               the built skills, one copy
+ *   dist/skills/<name>/…               the built specialist skills, one copy (propello's sync:skills takes them from here)
  *   dist/skills.json                   the machine-readable skill bundle
  *   plugins/claude-directory/          .claude-plugin/plugin.json, .mcp.json, skills/
  *   plugins/codex/                     .codex-plugin/plugin.json, .mcp.json, skills/
  *   plugins/antigravity/               plugin.json, README.md, assets/, mcp_config.json, skills/, rules/propello.md
  *   .claude-plugin/marketplace.json    the Claude Code marketplace (this repo)
  *   .agents/plugins/marketplace.json   the Codex marketplace (this repo)
+ *
+ * Each plugin has the same `propello` skill, which sends the assistant to the MCP server's skills for the rules. The
+ * Codex and Antigravity plugins bundle the specialist skills too.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { SOURCES } from "./sources.ts";
-import { INTEGRATIONS, PRIMITIVES, TOOLS } from "./tools.ts";
+import { SERVER_SKILLS, TOOLS } from "./tools.ts";
 
 const root = join(import.meta.dirname, "..");
 const check = process.argv.includes("--check");
@@ -32,6 +35,8 @@ const SUPPORT_URL = "https://propello.app/about#contact";
 const KEYWORDS = ["websites", "web-apps", "hosting", "deployment"];
 const PREFACE_HEADER =
   "> **On Propello:** Remote sandbox—use `read_file`/`edit_file`, `exec`, and `screenshot` (see `propello`). Don't install upstream tools unless noted below.";
+const ANTIGRAVITY_RULE =
+  "Propello hosts sites and web apps. The code is in a remote sandbox; your own file and shell tools don't reach it, so use the Propello MCP server's tools. Before working on a project, read `propello` with `get_skill`. The server has the current Propello guides, so use them over any installed copy. When a tool returns an owner link, give it to the user and don't work around it.";
 const SKIPPED_VENDORED_REFS: Record<string, Set<string>> = {
   "web-perf": new Set(["references/skill-feedback.md"]),
 };
@@ -182,6 +187,11 @@ function dropLines(name: string, md: string, drop: string[] = []): string {
   return dropped.size ? `${lines.filter((_, i) => !dropped.has(i)).join("\n").trimEnd()}\n` : md;
 }
 
+function checkFrontmatter(path: string, name: string, fields: Record<string, string>) {
+  if (fields.name !== name) errors.push(`${path}: frontmatter name is "${fields.name}"`);
+  if (!fields.description || fields.description.length > 1024) errors.push(`${path}: description missing or over 1024 characters`);
+}
+
 // ── build each skill ────────────────────────────────────────────────────────
 type LockEntry = { source: string; commit: string; computedHash?: string };
 const lock = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8")) as { skills: Record<string, LockEntry> };
@@ -191,80 +201,63 @@ const prefaces = new Map<string, { preface: string; upstreamBody: string }>();
 
 for (const [name, src] of Object.entries(SOURCES)) {
   const files: Record<string, string> = {};
-  if (src.kind === "own") {
-    const dir = join(root, "skills", name);
-    for (const f of walk(dir)) files[posix(relative(dir, f))] = readFileSync(f, "utf8");
-    if (!files["SKILL.md"]) { errors.push(`${name}: skills/${name}/SKILL.md is missing (run pnpm export:agent-kit in the propello repo)`); continue; }
-    const parsed = frontmatter(files["SKILL.md"]!);
-    files["SKILL.md"] = `${buildFrontmatter(parsed.fields, parsed.metadata)}${files["SKILL.md"]!.slice(parsed.block.length)}`;
-  } else {
-    const locked = lock.skills[name];
-    if (!locked || locked.source !== src.repo || locked.commit !== src.commit) {
-      errors.push(`${name}: sources.ts (${src.repo}@${src.commit.slice(0, 8)}) doesn't match skills-lock.json (${locked?.source}@${locked?.commit?.slice(0, 8)})`);
-    } else if (!locked.computedHash || !/^[0-9a-f]{64}$/.test(locked.computedHash)) {
-      errors.push(`${name}: skills-lock.json is missing a valid sha256 computedHash`);
-    }
-    const dir = join(root, ".agents/skills", name);
-    const prefacePath = join(root, "prefaces", `${name}.md`);
-    if (!existsSync(join(dir, "SKILL.md"))) { errors.push(`${name}: .agents/skills/${name}/SKILL.md is missing (npx skills add ${src.repo} --skill ${name})`); continue; }
-    if (!existsSync(prefacePath)) { errors.push(`${name}: prefaces/${name}.md is missing`); continue; }
-    const upstream = readFileSync(join(dir, "SKILL.md"), "utf8");
-    const parsed = frontmatter(upstream);
-    const fields = src.description ? { ...parsed.fields, description: src.description } : parsed.fields;
-    const cleanBlock = buildFrontmatter(fields, parsed.metadata, src.license);
-    const prefaceBody = readFileSync(prefacePath, "utf8").trim();
-    const preface = prefaceBody ? `${PREFACE_HEADER}\n>\n${prefaceBody}` : PREFACE_HEADER;
-    const upstreamBody = escapeBareAtMentions(
-      applyReplacements(name, "SKILL.md", dropLines(name, upstream.slice(parsed.block.length), src.drop), src.replace?.["SKILL.md"]),
-    );
-    prefaces.set(name, { preface, upstreamBody });
-    files["SKILL.md"] = `${cleanBlock}\n${preface}\n${upstreamBody}`;
-    const skipped = SKIPPED_VENDORED_REFS[name];
-    for (const f of walk(join(dir, "references"))) {
-      if (!f.endsWith(".md")) continue;
-      const rel = posix(relative(dir, f));
-      if (skipped?.has(rel)) continue;
-      files[rel] = escapeBareAtMentions(applyReplacements(name, rel, stripLeadingFrontmatter(readFileSync(f, "utf8")), src.replace?.[rel]));
-    }
-    for (const file of Object.keys(src.replace ?? {})) {
-      if (!Object.hasOwn(files, file)) errors.push(`${name}: replace target "${file}" does not exist (scripts/sources.ts)`);
-    }
-    files["LICENSE.txt"] = readFileSync(join(root, "licenses", src.licenseFile), "utf8");
+  const locked = lock.skills[name];
+  if (!locked || locked.source !== src.repo || locked.commit !== src.commit) {
+    errors.push(`${name}: sources.ts (${src.repo}@${src.commit.slice(0, 8)}) doesn't match skills-lock.json (${locked?.source}@${locked?.commit?.slice(0, 8)})`);
+  } else if (!locked.computedHash || !/^[0-9a-f]{64}$/.test(locked.computedHash)) {
+    errors.push(`${name}: skills-lock.json is missing a valid sha256 computedHash`);
   }
-  const { fields } = frontmatter(files["SKILL.md"]!);
-  if (fields.name !== name) errors.push(`${name}: frontmatter name is "${fields.name}"`);
-  if (!fields.description || fields.description.length > 1024) errors.push(`${name}: description missing or over 1024 characters`);
+  const dir = join(root, ".agents/skills", name);
+  const prefacePath = join(root, "prefaces", `${name}.md`);
+  if (!existsSync(join(dir, "SKILL.md"))) { errors.push(`${name}: .agents/skills/${name}/SKILL.md is missing (npx skills add ${src.repo} --skill ${name})`); continue; }
+  if (!existsSync(prefacePath)) { errors.push(`${name}: prefaces/${name}.md is missing`); continue; }
+  const upstream = readFileSync(join(dir, "SKILL.md"), "utf8");
+  const parsed = frontmatter(upstream);
+  const fields = src.description ? { ...parsed.fields, description: src.description } : parsed.fields;
+  const cleanBlock = buildFrontmatter(fields, parsed.metadata, src.license);
+  const prefaceBody = readFileSync(prefacePath, "utf8").trim();
+  const preface = prefaceBody ? `${PREFACE_HEADER}\n>\n${prefaceBody}` : PREFACE_HEADER;
+  const upstreamBody = escapeBareAtMentions(
+    applyReplacements(name, "SKILL.md", dropLines(name, upstream.slice(parsed.block.length), src.drop), src.replace?.["SKILL.md"]),
+  );
+  prefaces.set(name, { preface, upstreamBody });
+  files["SKILL.md"] = `${cleanBlock}\n${preface}\n${upstreamBody}`;
+  const skipped = SKIPPED_VENDORED_REFS[name];
+  for (const f of walk(join(dir, "references"))) {
+    if (!f.endsWith(".md")) continue;
+    const rel = posix(relative(dir, f));
+    if (skipped?.has(rel)) continue;
+    files[rel] = escapeBareAtMentions(applyReplacements(name, rel, stripLeadingFrontmatter(readFileSync(f, "utf8")), src.replace?.[rel]));
+  }
+  for (const file of Object.keys(src.replace ?? {})) {
+    if (!Object.hasOwn(files, file)) errors.push(`${name}: replace target "${file}" does not exist (scripts/sources.ts)`);
+  }
+  files["LICENSE.txt"] = readFileSync(join(root, "licenses", src.licenseFile), "utf8");
+  checkFrontmatter(name, name, fields);
   skills[name] = { description: fields.description ?? "", files };
 }
 
 // Reject unlisted/orphaned skills, lock entries, or prefaces.
 for (const name of Object.keys(lock.skills)) {
-  if (SOURCES[name]?.kind !== "vendored") errors.push(`skills-lock.json: unlisted vendored skill "${name}"`);
+  if (!SOURCES[name]) errors.push(`skills-lock.json: unlisted vendored skill "${name}"`);
 }
-for (const [dir, kind] of [["skills", "own"], [".agents/skills", "vendored"]] as const) {
-  const abs = join(root, dir);
-  if (!existsSync(abs)) continue;
-  for (const e of readdirSync(abs, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    if (SOURCES[e.name]?.kind !== kind) errors.push(`${dir}/${e.name}: not listed as ${kind} in scripts/sources.ts`);
-  }
+for (const e of readdirSync(join(root, ".agents/skills"), { withFileTypes: true })) {
+  if (e.isDirectory() && !SOURCES[e.name]) errors.push(`.agents/skills/${e.name}: not listed in scripts/sources.ts`);
 }
 for (const f of walk(join(root, "prefaces"))) {
   const rel = posix(relative(root, f));
   const name = rel.replace(/^prefaces\/|\.md$/g, "");
-  if (!rel.endsWith(".md") || SOURCES[name]?.kind !== "vendored") errors.push(`${rel}: no matching vendored skill in scripts/sources.ts`);
+  if (!rel.endsWith(".md") || !SOURCES[name]) errors.push(`${rel}: no matching vendored skill in scripts/sources.ts`);
 }
 
 // ── rules for Propello's own text ───────────────────────────────────────────
+const propelloSkill = readFileSync(join(root, "scripts/propello-skill.md"), "utf8");
+checkFrontmatter("scripts/propello-skill.md", "propello", frontmatter(propelloSkill).fields);
 const ownText: [string, string][] = [
   ["scripts/sync.ts (PREFACE_HEADER)", PREFACE_HEADER],
-  ["instructions.md", readFileSync(join(root, "instructions.md"), "utf8")],
-  ["scripts/claude-directory-skill.md", readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8")],
-  ...Object.entries(SOURCES)
-    .filter(([, s]) => s.kind === "own")
-    .flatMap(([n]) => Object.entries(skills[n]?.files ?? {}).map(([p, t]): [string, string] => [`skills/${n}/${p}`, t])),
+  ["scripts/sync.ts (ANTIGRAVITY_RULE)", ANTIGRAVITY_RULE],
+  ["scripts/propello-skill.md", propelloSkill],
   ...walk(join(root, "prefaces")).map((f): [string, string] => [posix(relative(root, f)), readFileSync(f, "utf8")]),
-  ...walk(join(root, "docs")).filter((f) => f.endsWith(".md")).map((f): [string, string] => [posix(relative(root, f)), readFileSync(f, "utf8")]),
 ];
 for (const [path, text] of ownText) {
   for (const span of text.matchAll(/`([^`\n]+)`/g)) {
@@ -272,37 +265,8 @@ for (const [path, text] of ownText) {
       const w = word[1]!;
       if (/^(get|list|set|create|delete|read|edit|undo|git|repl|generate|report|release|configure|restart|rotate|link|search|verify|connect)_/.test(w) && !TOOLS.has(w)) errors.push(`${path}: names \`${w}\`, which isn't a Propello tool`);
     }
-    for (const prim of span[1]!.matchAll(/(?<![\w./-])((?:d1|r2|kv|deploy)\.[a-z][a-z0-9._-]*)(?![\w./-])/g)) {
-      const p = prim[1]!;
-      if (!PRIMITIVES.has(p)) errors.push(`${path}: names primitive \`${p}\`, which doesn't exist`);
-    }
   }
-  for (const m of text.matchAll(/\b"?use"?\s*:\s*"([a-z][a-z0-9._-]*)"/g)) {
-    const p = m[1]!;
-    if (!PRIMITIVES.has(p)) errors.push(`${path}: names use primitive "${p}", which doesn't exist`);
-  }
-  if (path.startsWith("skills/propello-integrations/")) {
-    for (const m of text.matchAll(/\b"?type"?\s*:\s*"([a-z][a-z0-9_-]*)"/g)) {
-      const t = m[1]!;
-      if (!INTEGRATIONS.has(t)) errors.push(`${path}: names integration type "${t}", which doesn't exist`);
-    }
-  }
-  for (const ref of text.matchAll(/`(propello-[a-z0-9-]+)`/g)) if (!SOURCES[ref[1]!]) errors.push(`${path}: refers to skill \`${ref[1]}\`, which doesn't exist`);
-  const ownSkillMatch = path.match(/^skills\/([^/]+)\//);
-  if (ownSkillMatch) {
-    const skillFiles = skills[ownSkillMatch[1]!]?.files ?? {};
-    for (const ref of text.matchAll(/\b(references\/[A-Za-z0-9._/-]+\.(?:md|json))\b/g)) {
-      if (!skillFiles[ref[1]!]) errors.push(`${path}: links ${ref[1]}, which isn't bundled in ${ownSkillMatch[1]}`);
-    }
-  }
-}
-const releaseDoc = skills["propello-release"]?.files["SKILL.md"] ?? "";
-for (const p of PRIMITIVES) {
-  if (!releaseDoc.includes(`\`${p}`)) errors.push(`skills/propello-release/SKILL.md: missing primitive \`${p}\``);
-}
-const integrationsDoc = skills["propello-integrations"]?.files["SKILL.md"] ?? "";
-for (const i of INTEGRATIONS) {
-  if (!integrationsDoc.includes(`\`${i}\``)) errors.push(`skills/propello-integrations/SKILL.md: missing integration \`${i}\``);
+  for (const ref of text.matchAll(/`(propello-[a-z0-9-]+)`/g)) if (!SERVER_SKILLS.has(ref[1]!)) errors.push(`${path}: refers to skill \`${ref[1]}\`, which doesn't exist`);
 }
 
 if (errors.length) {
@@ -319,7 +283,9 @@ for (const [name, s] of Object.entries(skills)) for (const [p, t] of Object.entr
 const bundle = { version: VERSION, skills };
 put("dist/skills.json", json({ ...bundle, sha256: createHash("sha256").update(JSON.stringify(bundle)).digest("hex") }));
 
+/** The `propello` skill and the specialist skills. */
 function withSkills(base: string, maxBodyBytes = Infinity) {
+  put(`${base}/skills/propello/SKILL.md`, propelloSkill);
   for (const [name, skill] of Object.entries(skills)) {
     const dir = `${base}/skills/${name}`;
     for (const [path, contents] of Object.entries(skill.files)) {
@@ -334,14 +300,9 @@ function withSkills(base: string, maxBodyBytes = Infinity) {
     // Keep the Propello preface inline in SKILL.md and put the upstream guide beside it so relative links still resolve.
     const guide = "full-guide.md";
     if (Object.hasOwn(skill.files, guide)) throw new Error(`${name}: ${guide} already exists`);
-    const vendored = prefaces.get(name);
-    if (vendored) {
-      put(`${dir}/${guide}`, vendored.upstreamBody.replace(/^\n+/, ""));
-      put(`${dir}/SKILL.md`, `${block}\n${vendored.preface}\n\nRead [the full skill guide](${guide}) in this installed skill directory before applying this skill.\n`);
-    } else {
-      put(`${dir}/${guide}`, body);
-      put(`${dir}/SKILL.md`, `${block}\nRead [the full skill guide](${guide}) in this installed skill directory before applying this skill.\n`);
-    }
+    const { preface, upstreamBody } = prefaces.get(name)!;
+    put(`${dir}/${guide}`, upstreamBody.replace(/^\n+/, ""));
+    put(`${dir}/SKILL.md`, `${block}\n${preface}\n\nRead [the full skill guide](${guide}) in this installed skill directory before applying this skill.\n`);
   }
 }
 const meta = { name: "propello", version: VERSION, description: DESCRIPTION, license: "MIT", author: { name: "Propello", url: "https://propello.app" }, homepage: "https://propello.app/docs", repository: "https://github.com/propelloapp/plugins" };
@@ -371,7 +332,7 @@ put(`${claude}/.claude-plugin/plugin.json`, json(claudeMeta));
 put(`${claude}/icon.png`, readFileSync(join(root, "assets/claude-icon.png")));
 put(`${claude}/LICENSE`, readFileSync(join(root, "LICENSE")));
 put(`${claude}/.mcp.json`, json({ mcpServers: { propello: { type: "http", url: MCP_URL } } }));
-put(`${claude}/skills/propello/SKILL.md`, readFileSync(join(root, "scripts/claude-directory-skill.md"), "utf8"));
+put(`${claude}/skills/propello/SKILL.md`, propelloSkill);
 const claudeReadme = `# Propello for Claude
 
 ${DESCRIPTION}
@@ -393,13 +354,13 @@ Then open \`/mcp\` to connect Propello.
 
 This plugin connects to the hosted Propello MCP server at \`${MCP_URL}\`. After you sign in with OAuth, Claude can use its tools to read your projects and perform actions that edit code, run sandbox commands, push commits, publish or roll back live releases, change access, delete preview environment variables, return domain purchase links, and send problem reports:
 
-- **Inspect your account and projects (read-only):** View your signed-in account and limits (\`whoami\`), list or inspect projects (\`list_apps\`), inspect project context (\`get_context\`), read workspace files (\`read_file\`), read built-in Propello guides (\`get_skill\`), list integrations (\`list_integrations\`), list environment variable names without values (\`list_env_vars\`), check release status (\`release_status\`), list custom domains (\`list_domains\`), and search domain availability and yearly pricing (\`search_domains\`).
+- **Inspect your account and projects (read-only):** View your signed-in account (\`whoami\`), list or inspect projects (\`list_apps\`), inspect project context (\`get_context\`), read workspace files (\`read_file\`), read built-in Propello guides (\`get_skill\`), list integrations (\`list_integrations\`), list environment variable names without values (\`list_env_vars\`), check release status (\`release_status\`), list custom domains (\`list_domains\`), and search domain availability and yearly pricing (\`search_domains\`).
 - **Create, edit, and run commands in a remote sandbox:** Create new sites or web apps (\`create_app\`), create or edit text files, including the app configuration in \`propello.json\` (\`edit_file\`), and run shell commands (\`exec\`) or stateful Node.js scripts (\`repl_eval\`) inside the app's isolated cloud sandbox, which can modify or delete workspace files (no production credentials are present in the sandbox).
 - **Preview and change preview access:** Open private preview URLs (\`get_preview_url\`), capture preview screenshots (\`screenshot\`), restart the preview dev server—optionally with a custom dev command (\`restart_preview\`), and change preview access by revoking older preview links and cookies and issuing a new access token (\`rotate_preview_token\`).
 - **Manage preview env vars and generate secrets:** Set or overwrite preview environment variables (\`set_env_var\`), delete preview environment variables (\`delete_env_var\`), and generate random secrets for preview or production without ever viewing or returning the values (\`generate_secret\`; replaces an existing preview value, but never an existing production one). MCP cannot set, view, or delete production secrets or env vars—the owner must go to the Propello app to set, view, or delete them on the Env page (\`list_env_vars\` returns the link).
 - **Commit and push code:** Stage, commit, and push workspace changes to \`main\` in your project's remote Git repository (\`git_commit\`, \`git_push\`).
 - **Publish and roll back live releases:** Start a release that builds, checks, provisions configured app resources, runs non-breaking database migrations, and **publishes** your site or web app live to the public web (\`release\`), or **roll back** by redeploying a previous release (\`rollback\`). Releases requiring owner approval pause and return a confirmation link for you to review and approve in the browser.
-- **Manage custom domains, live routing, and purchase links:** Verify DNS or ownership TXT records—which can activate routing or trigger a live re-release when ready (\`verify_domain\`), change live production access and routing by connecting a domain you own to a paid app or disconnecting it (\`connect_domain\`), and check domain availability and pricing to return pre-filled Propello dashboard links (\`/domains?buy=…\`) where the owner reviews registrant details and pays in the browser (\`search_domains\`). The server never charges a payment method or collects personal address, phone, or payment details in chat.
+- **Manage custom domains, live routing, and purchase links:** Verify DNS or ownership TXT records—which can activate routing or trigger a live re-release when ready (\`verify_domain\`), change live production access and routing by connecting a domain you own to an app or disconnecting it (\`connect_domain\`), and check domain availability and pricing to return pre-filled Propello dashboard links (\`/domains?buy=…\`) where the owner reviews registrant details and pays in the browser (\`search_domains\`). The server never charges a payment method or collects personal address, phone, or payment details in chat.
 - **Send problem reports:** Send bug, abuse, or security reports to Propello, which notifies the Propello team by email (\`report_problem\`).
 
 ## Data & scope
@@ -451,10 +412,10 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
         test_cases: {
           positive: [
             {
-              description: "Check the connected Propello account, active workspace hours, and list of projects.",
+              description: "Check the connected Propello account and list of projects.",
               prompt: "Check which Propello account I'm connected to and list my projects.",
               tools_triggered: "whoami, list_apps",
-              expected_behavior: "Returns the signed-in account details, active workspace hours, and the list of Propello sites and web apps with their IDs, kinds, and states.",
+              expected_behavior: "Returns the signed-in account details and the list of Propello sites and web apps with their IDs, kinds, and states.",
             },
             {
               description: "Inspect a Propello project's context and read a workspace source file from the cloud sandbox.",
@@ -477,8 +438,8 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
             {
               description: "Commit and push sandbox changes to main and start a live release.",
               prompt: "Commit and push my changes on my Propello project with the message 'Update homepage headline', then start a release and check its status.",
-              tools_triggered: "git_commit, release, release_status",
-              expected_behavior: "Commits and pushes workspace changes to main via git_commit, starts a release via release, checks progress with release_status, and reports the live URL or returns the owner confirmation link if approval is required.",
+              tools_triggered: "get_skill, git_commit, release, release_status",
+              expected_behavior: "Reads the release guide via get_skill, commits and pushes workspace changes to main via git_commit, starts a release via release, checks progress with release_status, and reports the live URL or returns the owner confirmation link if approval is required.",
             },
           ],
           negative: [
@@ -500,7 +461,7 @@ put("plugins/codex/.codex-plugin/plugin.json", json({
         commerce_description: "This plugin does not sell products or process payments. Account billing and domain purchases happen only in the Propello web dashboard.",
       },
       publication: {
-        release_notes: "Updates plugin logo and brand colours, and syncs MCP tool schemas.",
+        release_notes: "Propello's own guides now come from the Propello MCP server, so they stay current. The specialist skills for design, accessibility, performance, and SEO stay in the plugin.",
       },
     },
   },
@@ -553,12 +514,12 @@ Run \`agy plugin install https://github.com/propelloapp/plugins/plugins/antigrav
 - Read and edit project files, run commands in the Propello sandbox, and review changes through a private preview link.
 - Run release checks, publish a deployment, or roll back to an earlier release. When a release requires owner approval, Propello provides a browser confirmation link.
 
-The plugin bundles Propello workflows and skills for accessibility, performance, and SEO. Tool requests and project data are sent to the hosted Propello MCP server at \`${MCP_URL}\` under your authenticated account.
+The plugin bundles skills for design, accessibility, performance, and SEO. Propello's own guides come from the MCP server, so they stay current. Tool requests and project data are sent to the hosted Propello MCP server at \`${MCP_URL}\` under your authenticated account.
 
 [Documentation](${meta.homepage}) · [Support](${SUPPORT_URL}) · [Privacy policy](${PRIVACY_POLICY_URL}) · [Terms of service](${TERMS_OF_SERVICE_URL})
 `);
 put("plugins/antigravity/mcp_config.json", json({ mcpServers: { propello: { url: MCP_URL, headers: PLUGIN_HEADER } } }));
-put("plugins/antigravity/rules/propello.md", `---\ntrigger: model_decision\ndescription: Work on a Propello site or web app through the Propello MCP server.\n---\n\n# Propello\n\n${readFileSync(join(root, "instructions.md"), "utf8").trim()}\n`);
+put("plugins/antigravity/rules/propello.md", `---\ntrigger: model_decision\ndescription: Work on a Propello site or web app through the Propello MCP server.\n---\n\n# Propello\n\n${ANTIGRAVITY_RULE}\n`);
 withSkills("plugins/antigravity", ANTIGRAVITY_SKILL_BODY_LIMIT);
 
 // Validate generated plugin READMEs against the current tool list so removed tools cannot slip in
