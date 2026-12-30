@@ -885,6 +885,11 @@
                             }
                           },
                           "additionalProperties": false
+                        },
+                        "browserChecksMissing": {
+                          "description": "The browser checks didn't run, so the scores can look better than they are.",
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [

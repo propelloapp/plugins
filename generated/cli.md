@@ -12,7 +12,10 @@ Options for `propello check`:
   --out <dir>              Directory for report.json and report.html (default: .propello/report)
   --experts <a,b,...>      Comma-separated subset of experts to run
   --fail-on <level>        Exit 1 on findings at or above severity: error | warning
-  --no-browser             Skip browser checks (axe-core, screenshots, Lighthouse)
+  --fast                   For use while working: skip the browser checks (axe-core,
+                           contrast, phone layout, screenshots, Lighthouse).
+                           A release runs the full check, without --fast
+  --no-browser             Same as --fast
   --no-build               Reuse existing build output without running the build command
   --json                   Print the full JSON report to stdout
   --cwd <dir>              App directory to check (default: current directory)
