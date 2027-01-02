@@ -23,6 +23,7 @@ export const TOOLS = new Set([
   "release_status",
   "rollback",
   "list_integrations",
+  "query_analytics",
   "list_domains",
   "search_domains",
   "verify_domain",

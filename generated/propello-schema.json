@@ -225,6 +225,57 @@
               "reason"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "binding": {
+                "type": "string",
+                "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 300
+              },
+              "type": {
+                "type": "string",
+                "const": "email"
+              }
+            },
+            "required": [
+              "binding",
+              "reason",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "posthog"
+              },
+              "tokenEnv": {
+                "type": "string"
+              },
+              "hostEnv": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "type",
+              "tokenEnv",
+              "hostEnv",
+              "reason"
+            ],
+            "additionalProperties": false
           }
         ]
       }

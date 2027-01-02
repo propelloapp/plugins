@@ -20,6 +20,8 @@
 - `d1`
 - `r2`
 - `turnstile`
+- `email`
+- `posthog`
 - `secret`
 - `ratelimit`
 
